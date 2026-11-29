@@ -15449,7 +15449,8 @@
 #yzm-memory-root.yzm-avatars-hidden .yzm-item-avatar,
 #yzm-memory-root.yzm-avatars-hidden .yzm-world-avatar,
 #yzm-memory-root.yzm-avatars-hidden .yzm-generic-table-avatar,
-#yzm-memory-root.yzm-avatars-hidden .yzm-summary-avatar {
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-avatar {
     display: none !important;
 }
 
@@ -15779,4 +15780,184 @@
         grid-template-rows: 36px auto auto;
         min-height: 0;
     }
+
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-pane .yzm-primary-character-item {
+        min-height: 36px;
+        min-width: 84px;
+    }
+
+    #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item {
+        min-height: 32px;
+        min-width: 68px;
+    }
+}
+
+/* ============================================================================
+ * Primary location visibility toggle & Character 9-grid picker modal
+ * ============================================================================ */
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-location,
+#yzm-memory-root.yzm-primary-location-hidden .yzm-character-grid-location {
+    display: none !important;
+}
+
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-item {
+    min-height: 50px;
+}
+
+#yzm-memory-root .yzm-current-table-title-clickable {
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 140ms ease, color 140ms ease;
+}
+
+#yzm-memory-root .yzm-current-table-title-clickable:hover,
+#yzm-memory-root .yzm-current-table-title-clickable:focus-visible {
+    background: var(--yzm-hover);
+    outline: 0;
+}
+
+#yzm-memory-root .yzm-current-table-caret {
+    font-size: 10px;
+    opacity: 0.72;
+    margin-left: 2px;
+}
+
+#yzm-memory-root .yzm-character-grid-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(460px, calc(100% - 20px));
+    max-height: min(76vh, 560px);
+    overflow: hidden;
+}
+
+#yzm-memory-root .yzm-character-grid-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 2px 2px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+#yzm-memory-root .yzm-character-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#yzm-memory-root .yzm-character-grid-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-height: 76px;
+    padding: 10px 6px;
+    color: var(--yzm-text);
+    background: var(--yzm-row-bg);
+    border: 1px solid var(--yzm-border-soft);
+    border-radius: 11px;
+    box-sizing: border-box;
+    cursor: pointer;
+    text-align: center;
+    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+#yzm-memory-root .yzm-character-grid-card:hover {
+    background: var(--yzm-hover);
+    border-color: var(--yzm-border);
+    transform: translateY(-1px);
+}
+
+#yzm-memory-root .yzm-character-grid-card-active {
+    background: var(--yzm-active-bg, var(--yzm-hover));
+    border-color: var(--yzm-accent, var(--yzm-icon));
+    box-shadow: 0 0 0 1px var(--yzm-accent, var(--yzm-icon));
+}
+
+#yzm-memory-root .yzm-character-grid-card-hidden {
+    opacity: 0.56;
+}
+
+#yzm-memory-root .yzm-character-grid-card-hidden .yzm-character-grid-name {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+#yzm-memory-root .yzm-character-grid-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: var(--yzm-icon);
+    background: var(--yzm-input-bg);
+    border: 1px dashed var(--yzm-border);
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: 16px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+#yzm-memory-root .yzm-character-grid-avatar.yzm-phone-wechat-avatar {
+    padding: 0;
+    color: inherit;
+    background: #fff;
+    border: 1px solid rgba(101, 121, 218, 0.24);
+}
+
+#yzm-memory-root .yzm-character-grid-avatar.yzm-phone-wechat-avatar > *,
+#yzm-memory-root .yzm-character-grid-avatar.yzm-phone-wechat-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    overflow: hidden;
+}
+
+#yzm-memory-root .yzm-character-grid-name {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--yzm-title);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#yzm-memory-root .yzm-character-grid-location {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    max-width: 100%;
+    color: var(--yzm-muted);
+    font-size: 10px;
+    line-height: 1.2;
+}
+
+#yzm-memory-root .yzm-character-grid-location span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-card {
+    min-height: 48px;
+    padding: 8px 6px;
+}
+
+#yzm-memory-root .yzm-character-grid-empty {
+    padding: 28px 12px;
+    color: var(--yzm-muted);
+    font-size: 13px;
+    text-align: center;
 }
