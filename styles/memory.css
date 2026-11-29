@@ -15787,18 +15787,67 @@
         min-width: 84px;
     }
 
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-info {
+        align-items: center;
+        justify-content: center;
+    }
+
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-name {
+        text-align: center;
+    }
+
     #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
     #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item {
         min-height: 32px;
         min-width: 68px;
+        justify-items: center;
+    }
+
+    #yzm-memory-root .yzm-character-field-pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #yzm-memory-root .yzm-character-field-pair .yzm-character-field {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 6px;
+        padding: 8px 0;
     }
 }
 
 /* ============================================================================
- * Primary location visibility toggle & Character 9-grid picker modal
+ * Character profile paired fields (Age & Gender on same row)
  * ============================================================================ */
-#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-location,
-#yzm-memory-root.yzm-primary-location-hidden .yzm-character-grid-location {
+#yzm-memory-root .yzm-character-field-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: center;
+    min-height: 0;
+    border-bottom: 1px dashed var(--yzm-border-soft);
+    box-sizing: border-box;
+}
+
+#yzm-memory-root .yzm-character-field-pair:last-child {
+    border-bottom: 0;
+}
+
+#yzm-memory-root .yzm-character-field-pair .yzm-character-field {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    border-bottom: 0;
+    padding: 3px 0;
+}
+
+/* ============================================================================
+ * Primary location visibility toggle & Character list picker modal
+ * ============================================================================ */
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-location {
+    display: none !important;
+}
+
+#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-location {
     display: none !important;
 }
 
@@ -15824,10 +15873,41 @@
     margin-left: 2px;
 }
 
+#yzm-memory-root .yzm-character-picker-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#yzm-memory-root .yzm-character-picker-location-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    color: var(--yzm-text);
+    background: var(--yzm-surface-strong);
+    border: 1px solid var(--yzm-border);
+    border-radius: 8px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+#yzm-memory-root .yzm-character-picker-location-toggle:hover {
+    background: var(--yzm-hover);
+}
+
+#yzm-memory-root .yzm-character-picker-location-toggle i {
+    color: var(--yzm-icon);
+    font-size: 11px;
+}
+
 #yzm-memory-root .yzm-character-grid-dialog {
     display: flex;
     flex-direction: column;
-    width: min(460px, calc(100% - 20px));
+    width: min(420px, calc(100% - 20px));
     max-height: min(76vh, 560px);
     overflow: hidden;
 }
@@ -15842,40 +15922,41 @@
 }
 
 #yzm-memory-root .yzm-character-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 #yzm-memory-root .yzm-character-grid-card {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
-    gap: 5px;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
     min-width: 0;
-    min-height: 76px;
-    padding: 10px 6px;
+    min-height: 46px;
+    padding: 8px 12px;
     color: var(--yzm-text);
     background: var(--yzm-row-bg);
     border: 1px solid var(--yzm-border-soft);
-    border-radius: 11px;
+    border-radius: 10px;
     box-sizing: border-box;
     cursor: pointer;
-    text-align: center;
-    transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+    text-align: left;
+    transition: background 140ms ease, border-color 140ms ease;
 }
 
 #yzm-memory-root .yzm-character-grid-card:hover {
     background: var(--yzm-hover);
     border-color: var(--yzm-border);
-    transform: translateY(-1px);
 }
 
 #yzm-memory-root .yzm-character-grid-card-active {
-    background: var(--yzm-active-bg, var(--yzm-hover));
-    border-color: var(--yzm-accent, var(--yzm-icon));
-    box-shadow: 0 0 0 1px var(--yzm-accent, var(--yzm-icon));
+    color: var(--yzm-title);
+    background: var(--yzm-surface-strong);
+    border-color: var(--yzm-border);
+    box-shadow: none;
 }
 
 #yzm-memory-root .yzm-character-grid-card-hidden {
@@ -15891,14 +15972,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
     color: var(--yzm-icon);
     background: var(--yzm-input-bg);
     border: 1px dashed var(--yzm-border);
     border-radius: 999px;
     box-sizing: border-box;
-    font-size: 16px;
+    font-size: 14px;
     overflow: hidden;
     flex-shrink: 0;
 }
@@ -15920,12 +16001,21 @@
     overflow: hidden;
 }
 
+#yzm-memory-root .yzm-character-grid-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 #yzm-memory-root .yzm-character-grid-name {
     width: 100%;
     min-width: 0;
     overflow: hidden;
     color: var(--yzm-title);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.25;
     text-overflow: ellipsis;
@@ -15935,11 +16025,11 @@
 #yzm-memory-root .yzm-character-grid-location {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 3px;
+    justify-content: flex-start;
+    gap: 4px;
     max-width: 100%;
     color: var(--yzm-muted);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.2;
 }
 
@@ -15950,9 +16040,10 @@
     white-space: nowrap;
 }
 
-#yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-card {
-    min-height: 48px;
-    padding: 8px 6px;
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-card,
+#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-card {
+    min-height: 40px;
+    padding: 7px 12px;
 }
 
 #yzm-memory-root .yzm-character-grid-empty {

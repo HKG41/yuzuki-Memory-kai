@@ -30,18 +30,31 @@ test('avatar visibility toggle is persisted in settings and synced with root cla
     assert.match(memoryCssSource, /#yzm-memory-root\.yzm-avatars-hidden \.yzm-primary-character-avatar[\s\S]*?#yzm-memory-root\.yzm-avatars-hidden \.yzm-character-avatar[\s\S]*?display:\s*none\s*!important;/);
 });
 
-test('character profile header opens 9-grid character picker modal and jumps on selection', () => {
+test('character profile header opens list character picker modal with independent location toggle', () => {
     assert.match(memoryWindowSource, /function syncCurrentTableTitleBadge\(title, table\)/);
     assert.match(memoryWindowSource, /yzm-current-table-title-clickable/);
     assert.match(memoryWindowSource, /function openCharacterGridModal\(root\)/);
+    assert.match(memoryWindowSource, /showCharacterPickerLocation:\s*true,/);
+    assert.match(memoryWindowSource, /yzm-character-picker-location-toggle/);
+    assert.match(memoryWindowSource, /root\.classList\.toggle\('yzm-character-picker-location-hidden',\s*!visible\)/);
     assert.match(memoryWindowSource, /setActiveRecordId\(table\.id, record\.id\);[\s\S]*?renderTableWorkspace\(root\);[\s\S]*?closeModal\(\);/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-grid \{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/);
+    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-grid \{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-grid-card-active \{[^}]*background:\s*var\(--yzm-surface-strong\);[^}]*border-color:\s*var\(--yzm-border\);/);
+    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-character-picker-location-hidden \.yzm-character-grid-location \{[^}]*display:\s*none\s*!important;/);
 });
 
-test('primary location visibility toggle is persisted in settings and hides location nodes', () => {
+test('primary location toggle only affects primary list and centers names on mobile', () => {
     assert.match(memoryWindowSource, /showPrimaryLocation:\s*true,/);
     assert.match(memoryWindowSource, /createPluginConfigRow\('列表显示当前位置'[\s\S]*?createConfigSwitch\(settings\.showPrimaryLocation,\s*'showPrimaryLocation'\)/);
     assert.match(memoryWindowSource, /createPrimaryLocationToggleButton\(shell,\s*'yzm-top-more-item yzm-location-toggle-button'\)/);
     assert.match(memoryWindowSource, /root\.classList\.toggle\('yzm-primary-location-hidden',\s*!visible\)/);
-    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-primary-location-hidden \.yzm-primary-character-location[\s\S]*?display:\s*none\s*!important;/);
+    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-primary-location-hidden \.yzm-primary-character-location \{[^}]*display:\s*none\s*!important;/);
+    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-primary-location-hidden \.yzm-primary-character-name \{[^}]*text-align:\s*center;/);
+});
+
+test('character profile pairs age and gender fields on the same row', () => {
+    assert.match(memoryWindowSource, /const ageColumn = mainColumns\.find\(\(col\) => cleanColumnName\(col\) === '年龄'\);/);
+    assert.match(memoryWindowSource, /const genderColumn = mainColumns\.find\(\(col\) => cleanColumnName\(col\) === '性别'\);/);
+    assert.match(memoryWindowSource, /pair\.className = 'yzm-character-field-pair';/);
+    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-field-pair \{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/);
 });

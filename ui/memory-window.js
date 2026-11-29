@@ -205,6 +205,7 @@
         mobileWorldInfoSelect2Compat: false,
         showAvatars: true,
         showPrimaryLocation: true,
+        showCharacterPickerLocation: true,
         enableFloatingIcon: false,
         floatingIconStyle: FLOATING_ICON_DEFAULT_STYLE,
         enableFilling: true,
@@ -2643,6 +2644,7 @@
             mobileWorldInfoSelect2Compat: typeof source.mobileWorldInfoSelect2Compat === 'boolean' ? source.mobileWorldInfoSelect2Compat : DEFAULT_PLUGIN_SETTINGS.mobileWorldInfoSelect2Compat,
             showAvatars: typeof source.showAvatars === 'boolean' ? source.showAvatars : DEFAULT_PLUGIN_SETTINGS.showAvatars,
             showPrimaryLocation: typeof source.showPrimaryLocation === 'boolean' ? source.showPrimaryLocation : DEFAULT_PLUGIN_SETTINGS.showPrimaryLocation,
+            showCharacterPickerLocation: typeof source.showCharacterPickerLocation === 'boolean' ? source.showCharacterPickerLocation : DEFAULT_PLUGIN_SETTINGS.showCharacterPickerLocation,
             enableFloatingIcon: typeof source.enableFloatingIcon === 'boolean' ? source.enableFloatingIcon : DEFAULT_PLUGIN_SETTINGS.enableFloatingIcon,
             floatingIconStyle: normalizeFloatingIconStyle(source.floatingIconStyle),
             enableFilling: typeof source.enableFilling === 'boolean' ? source.enableFilling : DEFAULT_PLUGIN_SETTINGS.enableFilling,
@@ -2701,6 +2703,9 @@
         }
         if (key === 'showPrimaryLocation') {
             applyPrimaryLocationVisibility(document.getElementById(ROOT_ID), value === true);
+        }
+        if (key === 'showCharacterPickerLocation') {
+            applyCharacterPickerLocationVisibility(document.getElementById(ROOT_ID), value === true);
         }
         return nextSettings;
     }
@@ -4456,8 +4461,8 @@
         if (isCharacterProfile) {
             title.setAttribute('role', 'button');
             title.setAttribute('tabindex', '0');
-            title.title = '点击打开人物九宫格选择';
-            title.setAttribute('aria-label', '点击打开人物九宫格选择');
+            title.title = '点击打开角色列表选择';
+            title.setAttribute('aria-label', '点击打开角色列表选择');
         } else {
             title.removeAttribute('role');
             title.removeAttribute('tabindex');
@@ -4963,6 +4968,26 @@
             updatePluginSetting('showPrimaryLocation', nextVisible);
         });
         return button;
+    }
+
+    function updateCharacterPickerLocationToggleButton(button, showLocation) {
+        if (!button) return;
+
+        const visible = showLocation !== false;
+        button.dataset.yzmPickerLocationVisible = String(visible);
+        button.title = visible ? '当前显示位置，点击隐藏弹窗内位置' : '当前已隐藏位置，点击显示弹窗内位置';
+        button.setAttribute('aria-label', button.title);
+        button.setAttribute('aria-pressed', String(visible));
+        button.innerHTML = `<i class="fa-solid ${visible ? 'fa-location-dot' : 'fa-map-pin'}" aria-hidden="true"></i><span>${visible ? '隐藏位置' : '显示位置'}</span>`;
+    }
+
+    function applyCharacterPickerLocationVisibility(root = document.getElementById(ROOT_ID), showLocation = getPluginSettings().showCharacterPickerLocation) {
+        const visible = showLocation !== false;
+        if (!root) return;
+        root.classList.toggle('yzm-character-picker-location-hidden', !visible);
+        const shell = root.querySelector('.yzm-shell');
+        shell?.classList.toggle('yzm-character-picker-location-hidden', !visible);
+        updateCharacterPickerLocationToggleButton(root.querySelector('.yzm-character-picker-location-toggle'), visible);
     }
 
     function createSidebarGroupLabel(label) {
@@ -14510,10 +14535,27 @@
         const fields = document.createElement('div');
         fields.className = 'yzm-character-fields';
         const mainColumns = getCharacterMainColumns(table);
-        fields.style.setProperty('--yzm-character-field-count', String(Math.max(mainColumns.length, 1)));
+        const ageColumn = mainColumns.find((col) => cleanColumnName(col) === '年龄');
+        const genderColumn = mainColumns.find((col) => cleanColumnName(col) === '性别');
+        const pairAgeGender = Boolean(ageColumn && genderColumn);
+        let renderedRowCount = 0;
         mainColumns.forEach((column) => {
+            if (pairAgeGender && column === genderColumn) return;
+            if (pairAgeGender && column === ageColumn) {
+                const pair = document.createElement('div');
+                pair.className = 'yzm-character-field-pair';
+                pair.append(
+                    createCharacterField(ageColumn, getCharacterFieldIcon(ageColumn), getRecordValue(record, ageColumn)),
+                    createCharacterField(genderColumn, getCharacterFieldIcon(genderColumn), getRecordValue(record, genderColumn))
+                );
+                fields.appendChild(pair);
+                renderedRowCount += 1;
+                return;
+            }
             fields.appendChild(createCharacterField(column, getCharacterFieldIcon(column), getRecordValue(record, column)));
+            renderedRowCount += 1;
         });
+        fields.style.setProperty('--yzm-character-field-count', String(Math.max(renderedRowCount, 1)));
 
         left.append(leftTitle, avatar, name, fields);
 
@@ -16087,12 +16129,23 @@
         const title = document.createElement('strong');
         title.className = 'yzm-structure-title';
         title.textContent = `角色档案（共 ${records.length} 人）`;
+        const headerActions = document.createElement('div');
+        headerActions.className = 'yzm-character-picker-header-actions';
+        const locationToggle = document.createElement('button');
+        locationToggle.type = 'button';
+        locationToggle.className = 'yzm-character-picker-location-toggle';
+        updateCharacterPickerLocationToggleButton(locationToggle, getPluginSettings().showCharacterPickerLocation);
+        locationToggle.addEventListener('click', () => {
+            const nextVisible = !getPluginSettings().showCharacterPickerLocation;
+            updatePluginSetting('showCharacterPickerLocation', nextVisible);
+        });
         const close = document.createElement('button');
         close.type = 'button';
         close.className = 'yzm-structure-close';
         close.setAttribute('aria-label', '关闭角色选择');
         close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-        header.append(title, close);
+        headerActions.append(locationToggle, close);
+        header.append(title, headerActions);
 
         const body = document.createElement('div');
         body.className = 'yzm-character-grid-body';
@@ -16127,11 +16180,14 @@
                 avatar.className = 'yzm-character-grid-avatar';
                 applyCharacterAvatarNode(avatar, table, record);
 
+                const info = document.createElement('div');
+                info.className = 'yzm-character-grid-info';
+
                 const name = document.createElement('div');
                 name.className = 'yzm-character-grid-name';
                 name.textContent = getRecordTitle(table, record);
 
-                card.append(avatar, name);
+                info.appendChild(name);
 
                 const locationValue = String(getRecordValue(record, '当前位置') || '').trim();
                 if (locationValue) {
@@ -16140,8 +16196,10 @@
                     const locationText = document.createElement('span');
                     locationText.textContent = locationValue;
                     location.append(createIconNode('fa-solid fa-location-dot', ''), locationText);
-                    card.appendChild(location);
+                    info.appendChild(location);
                 }
+
+                card.append(avatar, info);
 
                 card.addEventListener('click', () => {
                     closeRecordActionMenu(root);
@@ -20016,6 +20074,7 @@
         root.append(shell);
         applyAvatarVisibility(root, getPluginSettings().showAvatars);
         applyPrimaryLocationVisibility(root, getPluginSettings().showPrimaryLocation);
+        applyCharacterPickerLocationVisibility(root, getPluginSettings().showCharacterPickerLocation);
         ensureStoryDirectorProgressIndicator(root);
         document.body.appendChild(root);
         bindHostToastContainerObserver(root);
