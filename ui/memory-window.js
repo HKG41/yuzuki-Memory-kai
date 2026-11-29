@@ -203,6 +203,7 @@
         keepFirstFloorVisible: false,
         includeCharacterGreetingInTasks: false,
         mobileWorldInfoSelect2Compat: false,
+        showAvatars: true,
         enableFloatingIcon: false,
         floatingIconStyle: FLOATING_ICON_DEFAULT_STYLE,
         enableFilling: true,
@@ -2639,6 +2640,7 @@
             keepFirstFloorVisible: typeof source.keepFirstFloorVisible === 'boolean' ? source.keepFirstFloorVisible : DEFAULT_PLUGIN_SETTINGS.keepFirstFloorVisible,
             includeCharacterGreetingInTasks: typeof source.includeCharacterGreetingInTasks === 'boolean' ? source.includeCharacterGreetingInTasks : DEFAULT_PLUGIN_SETTINGS.includeCharacterGreetingInTasks,
             mobileWorldInfoSelect2Compat: typeof source.mobileWorldInfoSelect2Compat === 'boolean' ? source.mobileWorldInfoSelect2Compat : DEFAULT_PLUGIN_SETTINGS.mobileWorldInfoSelect2Compat,
+            showAvatars: typeof source.showAvatars === 'boolean' ? source.showAvatars : DEFAULT_PLUGIN_SETTINGS.showAvatars,
             enableFloatingIcon: typeof source.enableFloatingIcon === 'boolean' ? source.enableFloatingIcon : DEFAULT_PLUGIN_SETTINGS.enableFloatingIcon,
             floatingIconStyle: normalizeFloatingIconStyle(source.floatingIconStyle),
             enableFilling: typeof source.enableFilling === 'boolean' ? source.enableFilling : DEFAULT_PLUGIN_SETTINGS.enableFilling,
@@ -2691,6 +2693,9 @@
         }
         if (key === 'floatingIconStyle') {
             updateFloatingIconImage();
+        }
+        if (key === 'showAvatars') {
+            applyAvatarVisibility(document.getElementById(ROOT_ID), value === true);
         }
         return nextSettings;
     }
@@ -4233,6 +4238,7 @@
             createIconButton('导出', 'fa-solid fa-file-export', 'yzm-top-more-item yzm-top-export-memory'),
             createIconButton('导入', 'fa-solid fa-file-import', 'yzm-top-more-item yzm-top-import-memory'),
             createThemeButton(shell, 'yzm-top-more-item yzm-theme-button'),
+            createAvatarToggleButton(shell, 'yzm-top-more-item yzm-avatar-toggle-button'),
             createIconButton('清理缓存', 'fa-solid fa-broom', 'yzm-top-more-item yzm-top-clean-cache'),
             createIconButton('重置结构', 'fa-solid fa-rotate-right', 'yzm-top-more-item yzm-top-reset-structure'),
             createIconButton('按楼层范围删除', 'fa-solid fa-trash-can', 'yzm-top-more-item yzm-top-delete-floor-range')
@@ -4631,9 +4637,10 @@
         const mode = getLayoutMode();
         const iconLimits = LAYOUT_ICON_MODE_AT[mode] || {};
         shell.classList.toggle('yzm-sidebar-icon-mode', !!iconLimits.sidebar && widths[mode].sidebar <= iconLimits.sidebar);
-        shell.classList.toggle('yzm-primary-icon-mode', !!iconLimits.primary && widths[mode].primary <= iconLimits.primary);
-        shell.classList.toggle('yzm-primary-compact-mode', widths[mode].primary <= (LAYOUT_PRIMARY_COMPACT_AT[mode] || 0));
-        shell.classList.toggle('yzm-primary-tight-mode', widths[mode].primary <= (LAYOUT_PRIMARY_TIGHT_AT[mode] || 0));
+        const isMobile = mode === 'mobile';
+        shell.classList.toggle('yzm-primary-icon-mode', !isMobile && !!iconLimits.primary && widths[mode].primary <= iconLimits.primary);
+        shell.classList.toggle('yzm-primary-compact-mode', !isMobile && widths[mode].primary <= (LAYOUT_PRIMARY_COMPACT_AT[mode] || 0));
+        shell.classList.toggle('yzm-primary-tight-mode', !isMobile && widths[mode].primary <= (LAYOUT_PRIMARY_TIGHT_AT[mode] || 0));
     }
 
     function getDesktopShellViewport() {
@@ -4864,6 +4871,38 @@
             setTheme(shell, shell.dataset.yzmTheme === 'dark' ? 'light' : 'dark');
         });
         return themeButton;
+    }
+
+    function updateAvatarToggleButton(button, showAvatars) {
+        if (!button) return;
+
+        const visible = showAvatars !== false;
+        button.dataset.yzmAvatarVisible = String(visible);
+        button.title = visible ? '当前显示头像，点击隐藏头像' : '当前已隐藏头像，点击显示头像';
+        button.setAttribute('aria-label', button.title);
+        button.setAttribute('aria-pressed', String(visible));
+        button.innerHTML = `<i class="fa-solid ${visible ? 'fa-user' : 'fa-user-slash'}" aria-hidden="true"></i><span>${visible ? '隐藏头像' : '显示头像'}</span>`;
+    }
+
+    function applyAvatarVisibility(root = document.getElementById(ROOT_ID), showAvatars = getPluginSettings().showAvatars) {
+        const visible = showAvatars !== false;
+        if (!root) return;
+        root.classList.toggle('yzm-avatars-hidden', !visible);
+        const shell = root.querySelector('.yzm-shell');
+        shell?.classList.toggle('yzm-avatars-hidden', !visible);
+        updateAvatarToggleButton(root.querySelector('.yzm-avatar-toggle-button'), visible);
+        const configSwitch = root.querySelector('[data-yzm-plugin-setting="showAvatars"]');
+        if (configSwitch) setConfigSwitchState(configSwitch, visible);
+    }
+
+    function createAvatarToggleButton(shell, className = 'yzm-avatar-toggle-button') {
+        const button = createButton('', className);
+        updateAvatarToggleButton(button, getPluginSettings().showAvatars);
+        button.addEventListener('click', () => {
+            const nextVisible = !getPluginSettings().showAvatars;
+            updatePluginSetting('showAvatars', nextVisible);
+        });
+        return button;
     }
 
     function createSidebarGroupLabel(label) {
@@ -5317,6 +5356,7 @@
             if (!shell || !targetPane || targetPane.offsetWidth <= 0) return;
 
             const mode = getLayoutMode();
+            if (mode === 'mobile' && options.area === 'primary') return;
             dragState = {
                 mode,
                 area: options.area,
@@ -12735,6 +12775,7 @@
             directorRow,
             createPluginConfigRow('智能计算联动', '勾选后，当手动填写隐藏楼层/小总结构层处时，自动帮助填写其他楼层数值合理化', 'fa-solid fa-bolt', createConfigSwitch(settings.smartCalculationLinkage, 'smartCalculationLinkage')),
             createPluginConfigRow('悬浮入口', '开启后显示全局悬浮图标；单击打开记忆，双击打开角色图谱，长按查看当前最新导演卡。图标样式和拖动位置都会记住。', 'fa-solid fa-compass', createConfigSwitch(settings.enableFloatingIcon, 'enableFloatingIcon'), createFloatingIconStylePicker(settings.floatingIconStyle)),
+            createPluginConfigRow('显示头像', '开启后在列表与详情卡片中显示头像；关闭后隐藏头像以节省空间，仍可点击详情标题编辑条目。', 'fa-solid fa-circle-user', createConfigSwitch(settings.showAvatars, 'showAvatars')),
             createPluginConfigRow('隐藏楼层', '保留楼层数量', 'fa-solid fa-eye-slash', createPluginConfigInlineControls(createConfigNumberInput(settings.hiddenFloorCount, 'hiddenFloorCount'), createConfigSwitch(settings.hideFloorsEnabled, 'hideFloorsEnabled'))),
             createPluginConfigRow('首楼常驻', '开启后，酒馆第 0 楼始终保持显示；仅影响隐藏楼层，不改变填表、总结和优化任务的取材范围。', 'fa-solid fa-thumbtack', createConfigSwitch(settings.keepFirstFloorVisible, 'keepFirstFloorVisible')),
             createPluginConfigRow('任务包含角色卡开场白', '开启后，填表、总结和优化任务会额外注入角色卡的默认开场白；默认关闭，关闭时仅使用任务楼层范围内的实际聊天内容。', 'fa-solid fa-message', createConfigSwitch(settings.includeCharacterGreetingInTasks, 'includeCharacterGreetingInTasks')),
@@ -19584,6 +19625,17 @@
             });
         });
 
+        root.querySelectorAll('.yzm-character-name-text, .yzm-character-status-name, .yzm-item-detail-name, .yzm-world-detail-name, .yzm-summary-title, .yzm-generic-table-title').forEach((titleEl) => {
+            if (titleEl.dataset.yzmAvatarHiddenEditBound === 'true') return;
+            titleEl.dataset.yzmAvatarHiddenEditBound = 'true';
+            titleEl.addEventListener('click', (event) => {
+                if (!root.classList.contains('yzm-avatars-hidden')) return;
+                event.preventDefault();
+                event.stopPropagation();
+                openRecordEditor(root);
+            });
+        });
+
         root.querySelectorAll('.yzm-primary-item').forEach((item) => {
             if (item.dataset.yzmBound === 'true') return;
             item.dataset.yzmBound = 'true';
@@ -19655,7 +19707,9 @@
             });
             primaryList.addEventListener('scroll', () => {
                 if (primaryList.dataset.yzmLoadScheduled === 'true') return;
-                const remaining = primaryList.scrollHeight - primaryList.scrollTop - primaryList.clientHeight;
+                const remaining = isMobileLayout()
+                    ? primaryList.scrollWidth - primaryList.scrollLeft - primaryList.clientWidth
+                    : primaryList.scrollHeight - primaryList.scrollTop - primaryList.clientHeight;
                 if (remaining > 160) return;
                 primaryList.dataset.yzmLoadScheduled = 'true';
                 window.requestAnimationFrame(() => {
@@ -19774,6 +19828,7 @@
         bar.append(brand, actions);
         shell.append(bar, body, moveHandle, resizeHandle);
         root.append(shell);
+        applyAvatarVisibility(root, getPluginSettings().showAvatars);
         ensureStoryDirectorProgressIndicator(root);
         document.body.appendChild(root);
         bindHostToastContainerObserver(root);

@@ -15435,3 +15435,348 @@
         font-size: 8px;
     }
 }
+
+/* ============================================================================
+ * Avatar visibility toggle
+ * ============================================================================ */
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-character-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-item-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-world-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-plot-summary-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-memory-summary-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-status-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-item-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-world-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-generic-table-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-avatar {
+    display: none !important;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-character-item {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 52px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-item-card,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-world-item {
+    grid-template-columns: minmax(0, 1fr) 14px;
+    min-height: 56px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-main-card {
+    grid-template-rows: 40px auto auto;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-name {
+    padding-top: 10px;
+    padding-bottom: 4px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-item-detail-header,
+#yzm-memory-root.yzm-avatars-hidden .yzm-world-detail-header,
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-name-text,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-status-name,
+#yzm-memory-root.yzm-avatars-hidden .yzm-item-detail-name,
+#yzm-memory-root.yzm-avatars-hidden .yzm-world-detail-name,
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-title,
+#yzm-memory-root.yzm-avatars-hidden .yzm-generic-table-title {
+    cursor: pointer;
+}
+
+/* ============================================================================
+ * Mobile layout: move middle primary pane above right detail pane with
+ * horizontal scrolling.
+ * ============================================================================ */
+@media (max-width: 760px) and (pointer: coarse) {
+    #yzm-memory-root .yzm-workspace::before {
+        display: none;
+    }
+
+    #yzm-memory-root .yzm-workspace-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 10px minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+    }
+
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-workspace-content,
+    #yzm-memory-root .yzm-shell.yzm-mobile-detail-open .yzm-workspace-content {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 0 10px minmax(0, 1fr);
+    }
+
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-primary-pane,
+    #yzm-memory-root .yzm-shell.yzm-mobile-detail-open .yzm-primary-pane {
+        height: 0;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    #yzm-memory-root .yzm-primary-toggle {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        height: 10px;
+        min-height: 10px;
+        border-right: 0;
+        border-bottom: 1px solid var(--yzm-divider);
+    }
+
+    #yzm-memory-root .yzm-primary-toggle::before {
+        width: 54px;
+        height: 14px;
+    }
+
+    #yzm-memory-root .yzm-primary-toggle i {
+        transform: rotate(90deg);
+    }
+
+    #yzm-memory-root .yzm-primary-pane {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: flex-start;
+        width: 100%;
+        height: auto;
+        min-width: 0;
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        padding: 5px 6px 2px;
+        gap: 4px 6px;
+        border-right: 0;
+        border-bottom: 0;
+        overscroll-behavior: contain;
+        touch-action: pan-x;
+    }
+
+    #yzm-memory-root .yzm-primary-header {
+        flex: 0 0 auto;
+        position: static;
+        min-height: 26px;
+        padding: 0 2px;
+    }
+
+    #yzm-memory-root .yzm-primary-search {
+        flex: 1 1 110px;
+        min-width: 90px;
+        width: auto;
+        margin: 0;
+    }
+
+    #yzm-memory-root .yzm-config-primary-header,
+    #yzm-memory-root .yzm-api-primary-header,
+    #yzm-memory-root .yzm-trace-primary-header,
+    #yzm-memory-root .yzm-summary-tool-primary-header,
+    #yzm-memory-root .yzm-scheme-primary-header {
+        flex: 0 0 auto;
+        min-height: 24px;
+        padding: 2px 4px;
+        border-bottom: 0;
+    }
+
+    #yzm-memory-root .yzm-primary-list:not([hidden]),
+    #yzm-memory-root .yzm-summary-primary-list:not([hidden]),
+    #yzm-memory-root .yzm-plot-primary-list:not([hidden]),
+    #yzm-memory-root .yzm-config-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-api-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-trace-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-summary-tool-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-scheme-nav-list:not([hidden]) {
+        flex: 1 0 100%;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 2px 0 6px;
+        gap: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        touch-action: pan-x;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    #yzm-memory-root .yzm-primary-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-summary-primary-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-plot-primary-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-config-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-api-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-trace-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-summary-tool-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-scheme-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-vector-book-table::-webkit-scrollbar {
+        display: none;
+    }
+
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 72px;
+        max-width: 164px;
+        min-height: 36px;
+        margin: 0;
+    }
+
+    #yzm-memory-root .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-item-card,
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-world-item {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: 6px;
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 104px;
+        max-width: 164px;
+        min-height: 44px;
+        padding: 5px 8px;
+        margin: 0;
+    }
+
+    #yzm-memory-root .yzm-primary-character-info,
+    #yzm-memory-root .yzm-primary-item-info,
+    #yzm-memory-root .yzm-primary-world-info {
+        align-items: flex-start;
+    }
+
+    #yzm-memory-root .yzm-primary-character-name,
+    #yzm-memory-root .yzm-primary-character-meta,
+    #yzm-memory-root .yzm-primary-character-location,
+    #yzm-memory-root .yzm-primary-item-name,
+    #yzm-memory-root .yzm-primary-world-name,
+    #yzm-memory-root .yzm-primary-world-desc {
+        text-align: left;
+    }
+
+    #yzm-memory-root .yzm-primary-summary-item,
+    #yzm-memory-root .yzm-primary-summary-item-active {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 96px;
+        max-width: 168px;
+        min-height: 40px;
+        padding: 5px 8px;
+    }
+
+    #yzm-memory-root .yzm-plot-primary-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 82px;
+        min-height: 34px;
+        padding: 0 12px;
+    }
+
+    #yzm-memory-root .yzm-summary-primary-section {
+        display: flex;
+        flex-direction: row;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 6px;
+    }
+
+    #yzm-memory-root .yzm-summary-primary-section-title {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 0 4px;
+    }
+
+    #yzm-memory-root .yzm-summary-primary-section-body {
+        display: flex;
+        flex-direction: row;
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    #yzm-memory-root .yzm-primary-hidden-divider {
+        flex: 0 0 1px;
+        width: 1px;
+        height: 28px;
+        min-height: 28px;
+        margin: auto 2px;
+    }
+
+    #yzm-memory-root .yzm-config-nav-item,
+    #yzm-memory-root .yzm-api-nav-item,
+    #yzm-memory-root .yzm-trace-nav-item,
+    #yzm-memory-root .yzm-summary-tool-nav-item,
+    #yzm-memory-root .yzm-scheme-nav-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 32px;
+        padding: 0 10px;
+        white-space: nowrap;
+    }
+
+    #yzm-memory-root .yzm-vector-primary-view:not([hidden]) {
+        flex: 1 0 100%;
+        width: 100%;
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    #yzm-memory-root .yzm-vector-primary-controls {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin: 2px 0 4px;
+        overflow-x: auto;
+        touch-action: pan-x;
+    }
+
+    #yzm-memory-root .yzm-vector-book-table {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin: 0 0 4px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        touch-action: pan-x;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    #yzm-memory-root .yzm-vector-book-row {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 112px;
+        max-width: 180px;
+    }
+
+    #yzm-memory-root.yzm-avatars-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-item-card,
+    #yzm-memory-root.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-world-item {
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 80px;
+        min-height: 38px;
+    }
+
+    #yzm-memory-root.yzm-avatars-hidden .yzm-character-main-card {
+        grid-template-rows: 36px auto auto;
+        min-height: 0;
+    }
+}
