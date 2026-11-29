@@ -823,17 +823,39 @@
             };
         }
 
-        _matchWorldbookByKeyword(books = [], bookKeyword = '') {
-            const target = normalizeWorldbookSearchText(bookKeyword);
-            if (!target) return null;
+        _getAssociatedWorldbookNames(worldModule = null) {
+            const context = this._getContext();
+            const names = [];
+            if (Array.isArray(worldModule?.selected_world_info)) names.push(...worldModule.selected_world_info);
+            if (Array.isArray(window.selected_world_info)) names.push(...window.selected_world_info);
+            if (context?.chatMetadata?.world_info) names.push(context.chatMetadata.world_info);
+            this._getCurrentCharacters().forEach((character) => {
+                const primaryWorld = character?.data?.extensions?.world || character?.extensions?.world;
+                if (primaryWorld) names.push(primaryWorld);
+                const extraWorlds = character?.data?.extensions?.extra_worlds || character?.extensions?.extra_worlds;
+                if (Array.isArray(extraWorlds)) names.push(...extraWorlds);
+            });
+            return uniqueStrings(names);
+        }
+
+        _rankWorldbooksForEntryLookup(books = [], bookKeywords = [], associatedNames = []) {
             const list = Array.isArray(books) ? books : [];
-            const nonEmbedded = list.filter((book) => book?.source !== 'character');
-            const pool = nonEmbedded.length ? nonEmbedded : list;
-            return pool.find((book) => normalizeWorldbookSearchText(book?.name) === target)
-                || pool.find((book) => normalizeWorldbookSearchText(book?.name).includes(target))
-                || list.find((book) => normalizeWorldbookSearchText(book?.name) === target)
-                || list.find((book) => normalizeWorldbookSearchText(book?.name).includes(target))
-                || null;
+            const keywords = (Array.isArray(bookKeywords) ? bookKeywords : [bookKeywords])
+                .map((keyword) => normalizeWorldbookSearchText(keyword))
+                .filter(Boolean);
+            const associatedSet = new Set(associatedNames.map((name) => normalizeWorldbookSearchText(name)).filter(Boolean));
+            return [...list].sort((left, right) => {
+                const score = (book) => {
+                    const name = normalizeWorldbookSearchText(book?.name);
+                    let value = 0;
+                    if (book?.source !== 'character') value += 2;
+                    if (associatedSet.has(name)) value += 20;
+                    if (keywords.some((kw) => name === kw)) value += 16;
+                    else if (keywords.some((kw) => name.includes(kw))) value += 10;
+                    return value;
+                };
+                return score(right) - score(left);
+            });
         }
 
         _findMatchingRawWorldEntries(data, entryKeyword = '') {
@@ -851,12 +873,8 @@
             });
         }
 
-        async _loadRawWorldbookByKeyword(bookKeyword = '') {
-            const books = await this.fetchAllAvailableWorldBooks();
-            const book = this._matchWorldbookByKeyword(books, bookKeyword);
-            if (!book) {
-                return { book: null, data: null, error: `未找到包含「${bookKeyword}」的世界书` };
-            }
+        async _loadRawWorldbookData(book) {
+            if (!book) return null;
             const name = safeString(book.name);
             let data = null;
             if (book.source !== 'character') {
@@ -867,26 +885,37 @@
             if (!hasWorldEntries(data?.entries) && hasWorldEntries(embeddedData?.entries)) {
                 data = embeddedData;
             }
-            if (!data || !hasWorldEntries(data.entries)) {
-                return { book, data: null, error: `无法读取世界书「${name}」的条目` };
-            }
-            return { book, data, error: '' };
+            return data && hasWorldEntries(data.entries) ? data : null;
         }
 
-        async getWorldbookEntryActiveState(bookKeyword = 'yuki', entryKeyword = '多线剧情') {
-            const { book, data, error } = await this._loadRawWorldbookByKeyword(bookKeyword);
-            if (!book || !data) {
-                return { found: false, enabled: false, bookName: book?.name || '', matchCount: 0, error };
+        async _findWorldbookWithEntry(bookKeywords = ['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], entryKeyword = '多线剧情') {
+            const worldModule = await this._loadWorldInfoModule();
+            const books = await this.fetchAllAvailableWorldBooks();
+            if (!books.length) {
+                return { book: null, data: null, matched: [], error: '未读取到任何可用世界书' };
             }
-            const matched = this._findMatchingRawWorldEntries(data, entryKeyword);
-            if (!matched.length) {
-                return {
-                    found: false,
-                    enabled: false,
-                    bookName: book.name,
-                    matchCount: 0,
-                    error: `在世界书「${book.name}」中未找到「${entryKeyword}」条目`,
-                };
+            const associatedNames = this._getAssociatedWorldbookNames(worldModule);
+            const ranked = this._rankWorldbooksForEntryLookup(books, bookKeywords, associatedNames);
+            for (const book of ranked) {
+                const data = await this._loadRawWorldbookData(book);
+                if (!data) continue;
+                const matched = this._findMatchingRawWorldEntries(data, entryKeyword);
+                if (matched.length) {
+                    return { book, data, matched, error: '' };
+                }
+            }
+            return {
+                book: null,
+                data: null,
+                matched: [],
+                error: `未在关联世界书中找到「${entryKeyword}」条目`,
+            };
+        }
+
+        async getWorldbookEntryActiveState(bookKeyword = ['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], entryKeyword = '多线剧情') {
+            const { book, matched, error } = await this._findWorldbookWithEntry(bookKeyword, entryKeyword);
+            if (!book || !matched.length) {
+                return { found: false, enabled: false, bookName: book?.name || '', matchCount: 0, error };
             }
             return {
                 found: true,
@@ -897,8 +926,8 @@
             };
         }
 
-        async setWorldbookEntryActiveState(bookKeyword = 'yuki', entryKeyword = '多线剧情', enabled = true) {
-            const { book, data, error } = await this._loadRawWorldbookByKeyword(bookKeyword);
+        async setWorldbookEntryActiveState(bookKeyword = ['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], entryKeyword = '多线剧情', enabled = true) {
+            const { book, data, error } = await this._findWorldbookWithEntry(bookKeyword, entryKeyword);
             if (!book || !data) {
                 return { success: false, enabled: false, bookName: book?.name || '', matchCount: 0, error };
             }

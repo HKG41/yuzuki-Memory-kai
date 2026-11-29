@@ -15490,6 +15490,29 @@
     cursor: pointer;
 }
 
+#yzm-memory-root .yzm-primary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px 4px;
+}
+
+#yzm-memory-root .yzm-primary-header .yzm-current-table-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+}
+
+#yzm-memory-root .yzm-primary-header .yzm-current-table-edit {
+    position: static;
+    top: auto;
+    right: auto;
+    transform: none;
+    flex: 0 0 auto;
+    z-index: 2;
+}
+
 /* ============================================================================
  * Mobile layout: move middle primary pane above right detail pane with
  * horizontal scrolling.
@@ -15565,9 +15588,15 @@
 
     #yzm-memory-root .yzm-primary-header {
         flex: 0 0 auto;
+        justify-content: flex-start;
         position: static;
+        gap: 4px;
         min-height: 26px;
         padding: 0 2px;
+    }
+
+    #yzm-memory-root .yzm-primary-header .yzm-current-table-title {
+        flex: 0 1 auto;
     }
 
     #yzm-memory-root .yzm-primary-search {
@@ -15917,6 +15946,22 @@
     font-size: 10px;
     opacity: 0.72;
     margin-left: 2px;
+    flex-shrink: 0;
+}
+
+#yzm-memory-root .yzm-character-picker-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+#yzm-memory-root .yzm-character-picker-count {
+    color: var(--yzm-muted);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
 }
 
 #yzm-memory-root .yzm-character-picker-header-actions {

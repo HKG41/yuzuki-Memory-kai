@@ -65,10 +65,14 @@ test('item tracking centers primary status, puts status before name in detail, a
     assert.match(memoryCssSource, /#yzm-memory-root \.yzm-plugin-config-row:has\(\.yzm-story-director-config-controls\)[\s\S]*?grid-column:\s*3;[^}]*grid-row:\s*1;/);
     assert.match(memoryWindowSource, /multiLinePlotSwitch\.dataset\.yzmMultiLinePlotSwitch = 'true';/);
     assert.match(memoryWindowSource, /createPluginConfigRow\(\s*'多线剧情',/);
-    assert.match(memoryWindowSource, /getWorldbookEntryActiveState\?\.\('yuki', '多线剧情'\)/);
-    assert.match(memoryWindowSource, /setWorldbookEntryActiveState\?\.\('yuki', '多线剧情', isOn\)/);
+    assert.match(memoryWindowSource, /getWorldbookEntryActiveState\?\.\(\['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'\], '多线剧情'\)/);
+    assert.match(memoryWindowSource, /setWorldbookEntryActiveState\?\.\(\['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'\], '多线剧情', isOn\)/);
+    assert.match(memoryWindowSource, /count\.className = 'yzm-character-picker-count';/);
+    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-primary-header \.yzm-current-table-edit \{[^}]*position:\s*static;/);
+    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-picker-title-wrap \{[^}]*flex-direction:\s*column;/);
     assert.match(worldbookManagerSource, /async getWorldbookEntryActiveState\(/);
     assert.match(worldbookManagerSource, /async setWorldbookEntryActiveState\(/);
+    assert.match(worldbookManagerSource, /_findWorldbookWithEntry\(/);
 });
 
 test('character profile pairs age and gender fields on the same row', () => {

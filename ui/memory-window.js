@@ -12940,7 +12940,7 @@
         multiLinePlotSwitch.dataset.yzmMultiLinePlotSwitch = 'true';
         const multiLinePlotRow = createPluginConfigRow(
             '多线剧情',
-            '开启后激活 yuki 世界书中的「多线剧情」条目，关闭后停用该条目。',
+            '开启后激活关联世界书（如 yuzuki_记忆表格变量）中的「多线剧情」条目，关闭后停用该条目。',
             'fa-solid fa-code-branch',
             multiLinePlotSwitch,
         );
@@ -12972,12 +12972,12 @@
         const switchEl = root?.querySelector?.('[data-yzm-multi-line-plot-switch="true"]');
         if (!switchEl) return;
         try {
-            const state = await YuzukiMemory.WorldbookManager?.getWorldbookEntryActiveState?.('yuki', '多线剧情');
+            const state = await YuzukiMemory.WorldbookManager?.getWorldbookEntryActiveState?.(['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], '多线剧情');
             if (state?.found) {
                 setConfigSwitchState(switchEl, state.enabled === true);
             }
         } catch (error) {
-            console.warn('[yuzuki-Memory] Failed to load yuki multi-line plot worldbook entry state.', error);
+            console.warn('[yuzuki-Memory] Failed to load associated multi-line plot worldbook entry state.', error);
         }
     }
 
@@ -16234,9 +16234,15 @@
 
         const header = document.createElement('div');
         header.className = 'yzm-structure-header';
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'yzm-character-picker-title-wrap';
         const title = document.createElement('strong');
         title.className = 'yzm-structure-title';
-        title.textContent = `${table.name}（共 ${records.length} ${pickerConfig.unit}）`;
+        title.textContent = table.name;
+        const count = document.createElement('span');
+        count.className = 'yzm-character-picker-count';
+        count.textContent = `共 ${records.length} ${pickerConfig.unit}`;
+        titleWrap.append(title, count);
         const headerActions = document.createElement('div');
         headerActions.className = 'yzm-character-picker-header-actions';
         const locationToggle = document.createElement('button');
@@ -16255,7 +16261,7 @@
         close.setAttribute('aria-label', `关闭${table.name}选择`);
         close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
         headerActions.append(locationToggle, close);
-        header.append(title, headerActions);
+        header.append(titleWrap, headerActions);
 
         const body = document.createElement('div');
         body.className = 'yzm-character-grid-body';
@@ -19821,10 +19827,10 @@
                         configSwitch.disabled = true;
                         void (async () => {
                             try {
-                                const result = await YuzukiMemory.WorldbookManager?.setWorldbookEntryActiveState?.('yuki', '多线剧情', isOn);
+                                const result = await YuzukiMemory.WorldbookManager?.setWorldbookEntryActiveState?.(['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], '多线剧情', isOn);
                                 if (!result?.success) {
                                     setConfigSwitchState(configSwitch, !isOn);
-                                    showTaskToast(result?.error || '未找到 yuki 世界书中的「多线剧情」条目。', 'error');
+                                    showTaskToast(result?.error || '未在关联世界书中找到「多线剧情」条目。', 'error');
                                 } else {
                                     setConfigSwitchState(configSwitch, result.enabled === true);
                                     showTaskToast(`已${result.enabled ? '激活' : '关闭'}「${result.bookName}」中的多线剧情条目。`, 'success');
