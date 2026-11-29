@@ -15655,18 +15655,29 @@
     }
 
     #yzm-memory-root .yzm-primary-character-info,
-    #yzm-memory-root .yzm-primary-item-info,
     #yzm-memory-root .yzm-primary-world-info {
         align-items: flex-start;
+    }
+
+    #yzm-memory-root .yzm-primary-item-info {
+        align-items: center;
     }
 
     #yzm-memory-root .yzm-primary-character-name,
     #yzm-memory-root .yzm-primary-character-meta,
     #yzm-memory-root .yzm-primary-character-location,
-    #yzm-memory-root .yzm-primary-item-name,
     #yzm-memory-root .yzm-primary-world-name,
     #yzm-memory-root .yzm-primary-world-desc {
         text-align: left;
+    }
+
+    #yzm-memory-root .yzm-primary-item-name {
+        text-align: center;
+    }
+
+    #yzm-memory-root .yzm-primary-item-card .yzm-item-status {
+        align-self: center;
+        margin: 0 auto;
     }
 
     #yzm-memory-root .yzm-primary-summary-item,
@@ -15782,25 +15793,47 @@
     }
 
     #yzm-memory-root.yzm-primary-location-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
-    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-pane .yzm-primary-character-item {
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root.yzm-primary-status-hidden .yzm-primary-pane .yzm-primary-status-item,
+    #yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-pane .yzm-primary-item-card {
         min-height: 36px;
         min-width: 84px;
     }
 
-    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-info {
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-info,
+    #yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item .yzm-primary-character-info,
+    #yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card .yzm-primary-item-info {
         align-items: center;
         justify-content: center;
     }
 
-    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-name {
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-name,
+    #yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item .yzm-primary-character-name,
+    #yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card .yzm-primary-item-name {
         text-align: center;
     }
 
     #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
-    #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item {
+    #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root.yzm-primary-status-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-status-item,
+    #yzm-memory-root.yzm-primary-item-status-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-item-card {
         min-height: 32px;
         min-width: 68px;
         justify-items: center;
+    }
+
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls),
+    #yzm-memory-root .yzm-shell-body.yzm-sidebar-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls),
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls) {
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+    }
+
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action,
+    #yzm-memory-root .yzm-shell-body.yzm-sidebar-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action,
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action {
+        grid-column: 3;
+        grid-row: 1;
+        justify-content: flex-end;
     }
 
     #yzm-memory-root .yzm-character-field-pair {
@@ -15840,18 +15873,31 @@
     padding: 3px 0;
 }
 
+#yzm-memory-root .yzm-item-detail-title {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 /* ============================================================================
- * Primary location visibility toggle & Character list picker modal
+ * Primary location/status visibility toggles & List picker modal
  * ============================================================================ */
-#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-location {
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-location,
+#yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item .yzm-primary-character-meta,
+#yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card .yzm-item-status {
     display: none !important;
 }
 
-#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-location {
+#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-location,
+#yzm-memory-root.yzm-status-picker-meta-hidden .yzm-character-grid-status-meta,
+#yzm-memory-root.yzm-item-picker-status-hidden .yzm-character-grid-item-status {
     display: none !important;
 }
 
-#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-item {
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-item,
+#yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item,
+#yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card {
     min-height: 50px;
 }
 
@@ -16040,10 +16086,40 @@
     white-space: nowrap;
 }
 
+#yzm-memory-root .yzm-character-grid-status-meta {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--yzm-muted);
+    font-size: 11px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#yzm-memory-root .yzm-character-grid-item-status {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
 #yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-card,
-#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-card {
+#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-card,
+#yzm-memory-root.yzm-status-picker-meta-hidden .yzm-character-grid-card,
+#yzm-memory-root.yzm-item-picker-status-hidden .yzm-character-grid-card {
     min-height: 40px;
     padding: 7px 12px;
+}
+
+@media (max-width: 420px) {
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls) {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+    }
+
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action {
+        grid-column: 3;
+        grid-row: 1;
+        justify-content: flex-end;
+    }
 }
 
 #yzm-memory-root .yzm-character-grid-empty {

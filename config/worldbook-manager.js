@@ -822,6 +822,125 @@
                 yzmMemoryInjectionType: 'worldbook',
             };
         }
+
+        _matchWorldbookByKeyword(books = [], bookKeyword = '') {
+            const target = normalizeWorldbookSearchText(bookKeyword);
+            if (!target) return null;
+            const list = Array.isArray(books) ? books : [];
+            const nonEmbedded = list.filter((book) => book?.source !== 'character');
+            const pool = nonEmbedded.length ? nonEmbedded : list;
+            return pool.find((book) => normalizeWorldbookSearchText(book?.name) === target)
+                || pool.find((book) => normalizeWorldbookSearchText(book?.name).includes(target))
+                || list.find((book) => normalizeWorldbookSearchText(book?.name) === target)
+                || list.find((book) => normalizeWorldbookSearchText(book?.name).includes(target))
+                || null;
+        }
+
+        _findMatchingRawWorldEntries(data, entryKeyword = '') {
+            const target = normalizeWorldbookSearchText(entryKeyword);
+            if (!target || !data) return [];
+            return getRawEntries(data.entries).filter((entry) => {
+                if (!entry || typeof entry !== 'object') return false;
+                const titleText = normalizeWorldbookSearchText(entry.comment || entry.name || entry.title || '');
+                if (titleText.includes(target)) return true;
+                const keys = [
+                    ...(Array.isArray(entry.key) ? entry.key : [entry.key]),
+                    ...(Array.isArray(entry.keysecondary) ? entry.keysecondary : [entry.keysecondary]),
+                ];
+                return keys.some((key) => normalizeWorldbookSearchText(key).includes(target));
+            });
+        }
+
+        async _loadRawWorldbookByKeyword(bookKeyword = '') {
+            const books = await this.fetchAllAvailableWorldBooks();
+            const book = this._matchWorldbookByKeyword(books, bookKeyword);
+            if (!book) {
+                return { book: null, data: null, error: `未找到包含「${bookKeyword}」的世界书` };
+            }
+            const name = safeString(book.name);
+            let data = null;
+            if (book.source !== 'character') {
+                data = normalizeWorldInfoData(await this._loadWorldInfoViaFrontendModule(name));
+                if (!hasWorldEntries(data?.entries)) data = await fetchWorldInfoByName(name);
+            }
+            const embeddedData = normalizeWorldInfoData(book.embeddedWorldInfo);
+            if (!hasWorldEntries(data?.entries) && hasWorldEntries(embeddedData?.entries)) {
+                data = embeddedData;
+            }
+            if (!data || !hasWorldEntries(data.entries)) {
+                return { book, data: null, error: `无法读取世界书「${name}」的条目` };
+            }
+            return { book, data, error: '' };
+        }
+
+        async getWorldbookEntryActiveState(bookKeyword = 'yuki', entryKeyword = '多线剧情') {
+            const { book, data, error } = await this._loadRawWorldbookByKeyword(bookKeyword);
+            if (!book || !data) {
+                return { found: false, enabled: false, bookName: book?.name || '', matchCount: 0, error };
+            }
+            const matched = this._findMatchingRawWorldEntries(data, entryKeyword);
+            if (!matched.length) {
+                return {
+                    found: false,
+                    enabled: false,
+                    bookName: book.name,
+                    matchCount: 0,
+                    error: `在世界书「${book.name}」中未找到「${entryKeyword}」条目`,
+                };
+            }
+            return {
+                found: true,
+                enabled: matched.some((entry) => isWorldEntryEnabled(entry)),
+                bookName: book.name,
+                matchCount: matched.length,
+                error: '',
+            };
+        }
+
+        async setWorldbookEntryActiveState(bookKeyword = 'yuki', entryKeyword = '多线剧情', enabled = true) {
+            const { book, data, error } = await this._loadRawWorldbookByKeyword(bookKeyword);
+            if (!book || !data) {
+                return { success: false, enabled: false, bookName: book?.name || '', matchCount: 0, error };
+            }
+            const cloned = JSON.parse(JSON.stringify(data));
+            delete cloned._readSource;
+            const matched = this._findMatchingRawWorldEntries(cloned, entryKeyword);
+            if (!matched.length) {
+                return {
+                    success: false,
+                    enabled: false,
+                    bookName: book.name,
+                    matchCount: 0,
+                    error: `在世界书「${book.name}」中未找到「${entryKeyword}」条目`,
+                };
+            }
+            const nextEnabled = enabled === true;
+            matched.forEach((entry) => {
+                entry.disable = !nextEnabled;
+                if (Object.prototype.hasOwnProperty.call(entry, 'disabled')) entry.disabled = !nextEnabled;
+                if (Object.prototype.hasOwnProperty.call(entry, 'enabled')) entry.enabled = nextEnabled;
+                if (Object.prototype.hasOwnProperty.call(entry, 'active')) entry.active = nextEnabled;
+            });
+
+            const worldModule = await this._loadWorldInfoModule();
+            await this._saveSummaryWorldbook(book.name, cloned, worldModule);
+            if (window.world_info && typeof window.world_info === 'object' && window.world_info[book.name]) {
+                window.world_info[book.name] = {
+                    ...window.world_info[book.name],
+                    ...cloned,
+                };
+            }
+            this._cache = null;
+            this._cacheAt = 0;
+            this._cacheContextKey = '';
+            return {
+                success: true,
+                enabled: nextEnabled,
+                bookName: book.name,
+                matchCount: matched.length,
+                error: '',
+            };
+        }
     }
 
     YuzukiMemory.WorldbookManager = YuzukiMemory.WorldbookManager || new WorldbookManager();
