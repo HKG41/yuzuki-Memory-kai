@@ -6,78 +6,56 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const memoryWindowSource = fs.readFileSync(path.join(repoRoot, 'ui', 'memory-window.js'), 'utf8');
-const memoryCssSource = fs.readFileSync(path.join(repoRoot, 'styles', 'memory.css'), 'utf8');
+const indexSource = fs.readFileSync(path.join(repoRoot, 'index.js'), 'utf8');
+const patchJsSource = fs.readFileSync(path.join(repoRoot, 'patches', 'kai-ui-patch.js'), 'utf8');
+const patchCssSource = fs.readFileSync(path.join(repoRoot, 'patches', 'kai-ui-patch.css'), 'utf8');
 
-test('mobile layout stacks primary pane above table frame with horizontal scrolling', () => {
-    const mobileBlockIndex = memoryCssSource.lastIndexOf('@media (max-width: 760px) and (pointer: coarse)');
+test('index.js loads the standalone kai UI patch module', () => {
+    assert.match(indexSource, /'patches\/kai-ui-patch\.js',/);
+});
+
+test('mobile layout stacks primary pane above table frame with horizontal scrolling and centered compact collapse button', () => {
+    const mobileBlockIndex = patchCssSource.lastIndexOf('@media (max-width: 760px) and (pointer: coarse)');
     assert.notEqual(mobileBlockIndex, -1);
-    const mobileBlock = memoryCssSource.slice(mobileBlockIndex);
+    const mobileBlock = patchCssSource.slice(mobileBlockIndex);
 
-    assert.match(mobileBlock, /#yzm-memory-root \.yzm-workspace-content \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);[^}]*grid-template-rows:\s*auto 10px minmax\(0, 1fr\);/);
+    assert.match(mobileBlock, /#yzm-memory-root \.yzm-workspace-content \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);[^}]*grid-template-rows:\s*auto 14px minmax\(0, 1fr\);/);
+    assert.match(mobileBlock, /#yzm-memory-root \.yzm-primary-toggle \{[^}]*justify-content:\s*center;[^}]*height:\s*14px;/);
+    assert.match(mobileBlock, /#yzm-memory-root \.yzm-primary-toggle::before \{[^}]*left:\s*50%;[^}]*right:\s*auto;[^}]*height:\s*12px;[^}]*transform:\s*translate\(-50%, -50%\);/);
+    assert.match(mobileBlock, /#yzm-memory-root \.yzm-primary-toggle i \{[^}]*left:\s*50%;[^}]*right:\s*auto;[^}]*transform:\s*translate\(-50%, -50%\) rotate\(90deg\);/);
     assert.match(mobileBlock, /#yzm-memory-root \.yzm-primary-list:not\(\[hidden\]\)[\s\S]*?flex-direction:\s*row;[\s\S]*?flex-wrap:\s*nowrap;[\s\S]*?overflow-x:\s*auto;[\s\S]*?touch-action:\s*pan-x;/);
-    assert.match(mobileBlock, /#yzm-memory-root \.yzm-primary-toggle i \{[^}]*transform:\s*rotate\(90deg\);/);
-    assert.match(memoryWindowSource, /if \(mode === 'mobile' && options\.area === 'primary'\) return;/);
-    assert.match(memoryWindowSource, /const remaining = isMobileLayout\(\)\s*\?\s*primaryList\.scrollWidth - primaryList\.scrollLeft - primaryList\.clientWidth/);
+    assert.match(patchJsSource, /primaryList\.scrollWidth - primaryList\.scrollLeft - primaryList\.clientWidth/);
 });
 
-test('avatar visibility toggle is persisted in settings and synced with root classes and controls', () => {
-    assert.match(memoryWindowSource, /showAvatars:\s*true,/);
-    assert.match(memoryWindowSource, /showAvatars:\s*typeof source\.showAvatars === 'boolean' \? source\.showAvatars : DEFAULT_PLUGIN_SETTINGS\.showAvatars,/);
-    assert.match(memoryWindowSource, /createPluginConfigRow\('显示头像'[\s\S]*?createConfigSwitch\(settings\.showAvatars,\s*'showAvatars'\)/);
-    assert.match(memoryWindowSource, /createAvatarToggleButton\(shell,\s*'yzm-top-more-item yzm-avatar-toggle-button'\)/);
-    assert.match(memoryWindowSource, /root\.classList\.toggle\('yzm-avatars-hidden',\s*!visible\)/);
-    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-avatars-hidden \.yzm-primary-character-avatar[\s\S]*?#yzm-memory-root\.yzm-avatars-hidden \.yzm-character-avatar[\s\S]*?display:\s*none\s*!important;/);
+test('avatar visibility toggle is persisted in patch settings and hides avatar nodes', () => {
+    assert.match(patchJsSource, /showAvatars:\s*true,/);
+    assert.match(patchJsSource, /createPatchConfigRow\(\s*'显示头像',/);
+    assert.match(patchJsSource, /yzm-avatar-toggle-button/);
+    assert.match(patchJsSource, /root\.classList\.toggle\('yzm-avatars-hidden',\s*!showAvatars\)/);
+    assert.match(patchCssSource, /#yzm-memory-root\.yzm-avatars-hidden \.yzm-primary-character-avatar[\s\S]*?#yzm-memory-root\.yzm-avatars-hidden \.yzm-character-avatar[\s\S]*?display:\s*none\s*!important;/);
 });
 
-test('character profile header opens list character picker modal with independent location toggle', () => {
-    assert.match(memoryWindowSource, /const PICKER_TABLE_CONFIGS = \{[\s\S]*?character_profile:[\s\S]*?character_status:[\s\S]*?item_tracking:/);
-    assert.match(memoryWindowSource, /function syncCurrentTableTitleBadge\(title, table\)/);
-    assert.match(memoryWindowSource, /yzm-current-table-title-clickable/);
-    assert.match(memoryWindowSource, /function openCharacterGridModal\(root\)/);
-    assert.match(memoryWindowSource, /showCharacterPickerLocation:\s*true,/);
-    assert.match(memoryWindowSource, /showStatusPickerMeta:\s*true,/);
-    assert.match(memoryWindowSource, /showItemPickerStatus:\s*true,/);
-    assert.match(memoryWindowSource, /yzm-character-picker-location-toggle/);
-    assert.match(memoryWindowSource, /root\.classList\.toggle\(config\.pickerHiddenClass,\s*!visible\)/);
-    assert.match(memoryWindowSource, /setActiveRecordId\(table\.id, record\.id\);[\s\S]*?renderTableWorkspace\(root\);[\s\S]*?closeModal\(\);/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-grid \{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-grid-card-active \{[^}]*background:\s*var\(--yzm-surface-strong\);[^}]*border-color:\s*var\(--yzm-border\);/);
-    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-character-picker-location-hidden \.yzm-character-grid-location,[\s\S]*?#yzm-memory-root\.yzm-status-picker-meta-hidden \.yzm-character-grid-status-meta,[\s\S]*?#yzm-memory-root\.yzm-item-picker-status-hidden \.yzm-character-grid-item-status \{[^}]*display:\s*none\s*!important;/);
+test('list picker modal supports character profile, character status, and item tracking with 2-line count and independent toggle', () => {
+    assert.match(patchJsSource, /const PICKER_TABLE_CONFIGS = \{[\s\S]*?character_profile:[\s\S]*?character_status:[\s\S]*?item_tracking:/);
+    assert.match(patchJsSource, /function openListPickerModal\(root\)/);
+    assert.match(patchJsSource, /count\.className = 'yzm-character-picker-count';/);
+    assert.match(patchJsSource, /showCharacterPickerLocation:\s*true,/);
+    assert.match(patchJsSource, /showStatusPickerMeta:\s*true,/);
+    assert.match(patchJsSource, /showItemPickerStatus:\s*true,/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-character-picker-title-wrap \{[^}]*flex-direction:\s*column;/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-character-grid \{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-character-grid-card-active \{[^}]*background:\s*var\(--yzm-surface-strong\);[^}]*border-color:\s*var\(--yzm-border\);/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-primary-header \.yzm-current-table-edit \{[^}]*position:\s*static;/);
 });
 
-test('primary location toggle only affects primary list and centers names on mobile', () => {
-    assert.match(memoryWindowSource, /showPrimaryLocation:\s*true,/);
-    assert.match(memoryWindowSource, /showPrimaryStatus:\s*true,/);
-    assert.match(memoryWindowSource, /showPrimaryItemStatus:\s*true,/);
-    assert.match(memoryWindowSource, /createPluginConfigRow\('列表显示当前位置'[\s\S]*?createConfigSwitch\(settings\.showPrimaryLocation,\s*'showPrimaryLocation'\)/);
-    assert.match(memoryWindowSource, /createPrimaryLocationToggleButton\(shell,\s*'yzm-top-more-item yzm-location-toggle-button'\)/);
-    assert.match(memoryWindowSource, /root\.classList\.toggle\(config\.primaryHiddenClass,\s*!visible\)/);
-    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-primary-location-hidden \.yzm-primary-character-location,[\s\S]*?#yzm-memory-root\.yzm-primary-status-hidden \.yzm-primary-status-item \.yzm-primary-character-meta,[\s\S]*?#yzm-memory-root\.yzm-primary-item-status-hidden \.yzm-primary-item-card \.yzm-item-status \{[^}]*display:\s*none\s*!important;/);
-    assert.match(memoryCssSource, /#yzm-memory-root\.yzm-primary-location-hidden \.yzm-primary-character-name,[\s\S]*?text-align:\s*center;/);
-});
-
-test('item tracking centers primary status, puts status before name in detail, and adds yuki multi-line plot switch', () => {
-    const worldbookManagerSource = fs.readFileSync(path.join(repoRoot, 'config', 'worldbook-manager.js'), 'utf8');
-    assert.match(memoryWindowSource, /title\.append\(status, name\);/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-primary-item-card \.yzm-item-status \{[^}]*align-self:\s*center;/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-item-detail-title \{[^}]*flex-direction:\s*row;/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-plugin-config-row:has\(\.yzm-story-director-config-controls\)[\s\S]*?grid-column:\s*3;[^}]*grid-row:\s*1;/);
-    assert.match(memoryWindowSource, /multiLinePlotSwitch\.dataset\.yzmMultiLinePlotSwitch = 'true';/);
-    assert.match(memoryWindowSource, /createPluginConfigRow\(\s*'多线剧情',/);
-    assert.match(memoryWindowSource, /getWorldbookEntryActiveState\?\.\(\['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'\], '多线剧情'\)/);
-    assert.match(memoryWindowSource, /setWorldbookEntryActiveState\?\.\(\['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'\], '多线剧情', isOn\)/);
-    assert.match(memoryWindowSource, /count\.className = 'yzm-character-picker-count';/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-primary-header \.yzm-current-table-edit \{[^}]*position:\s*static;/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-picker-title-wrap \{[^}]*flex-direction:\s*column;/);
-    assert.match(worldbookManagerSource, /async getWorldbookEntryActiveState\(/);
-    assert.match(worldbookManagerSource, /async setWorldbookEntryActiveState\(/);
-    assert.match(worldbookManagerSource, /_findWorldbookWithEntry\(/);
-});
-
-test('character profile pairs age and gender fields on the same row', () => {
-    assert.match(memoryWindowSource, /const ageColumn = mainColumns\.find\(\(col\) => cleanColumnName\(col\) === '年龄'\);/);
-    assert.match(memoryWindowSource, /const genderColumn = mainColumns\.find\(\(col\) => cleanColumnName\(col\) === '性别'\);/);
-    assert.match(memoryWindowSource, /pair\.className = 'yzm-character-field-pair';/);
-    assert.match(memoryCssSource, /#yzm-memory-root \.yzm-character-field-pair \{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/);
+test('primary subtitle toggle centers names on mobile, pairs age/gender, reorders item status, and patches worldbook multi-line plot toggle', () => {
+    assert.match(patchCssSource, /#yzm-memory-root\.yzm-primary-location-hidden \.yzm-primary-character-name,[\s\S]*?text-align:\s*center;/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-primary-item-card \.yzm-item-status \{[^}]*align-self:\s*center;/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-item-detail-title \.yzm-item-status \{[^}]*order:\s*-1;/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-character-field-pair \{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/);
+    assert.match(patchCssSource, /#yzm-memory-root \.yzm-plugin-config-row:has\(\.yzm-story-director-config-controls\)[\s\S]*?grid-column:\s*3;[^}]*grid-row:\s*1;/);
+    assert.match(patchJsSource, /function pairCharacterAgeGender\(root\)/);
+    assert.match(patchJsSource, /manager\.getWorldbookEntryActiveState = async function/);
+    assert.match(patchJsSource, /manager\.setWorldbookEntryActiveState = async function/);
+    assert.match(patchJsSource, /MULTI_LINE_BOOK_KEYWORDS = \['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'\]/);
 });

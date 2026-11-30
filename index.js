@@ -51,6 +51,7 @@ import { extension_settings } from '../../../extensions.js';
         'config/log-viewer.js',
         'ui/character-graph-window.js',
         'ui/memory-window.js',
+        'patches/kai-ui-patch.js',
     ];
 
     function isPluginEnabled() {

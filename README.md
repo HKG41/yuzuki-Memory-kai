@@ -18,7 +18,7 @@ https://github.com/HKG41/yuzuki-Memory-kai
 
 ### 一、移动端布局重构
 - **中间栏移至最右栏上方并支持左右滑动**：在移动端（`@media (max-width: 760px) and (pointer: coarse)`）下，将 `.yzm-workspace-content` 从左右分栏改为上下布局，中间栏（主键列表/设置/API/追溯/总结/记忆方案/向量化子导航）固定在右侧详情栏上方，列表项改为单行横向排列、支持触屏左右滑动。
-- **横向折叠条与交互适配**：原中间栏竖向折叠条改为横向折叠条（支持向上收起/向下展开）；移动端禁用中间栏横向拖拽改宽、屏蔽竖栏窄宽度图标模式，并适配横向滑动时的分页懒加载。
+- **横向折叠条与交互适配**：原中间栏竖向折叠条改为横向折叠条（随窗口宽度始终水平居中，高度收窄为 12px 胶囊按钮，支持向上收起/向下展开）；移动端禁用中间栏横向拖拽改宽、屏蔽竖栏窄宽度图标模式，并适配横向滑动时的分页懒加载。
 - **顶部滑动选单居中优化**：
   - 物品追踪滑动项中，物品名称与物品状态标签居中显示。
   - 角色档案 / 角色状态 / 物品追踪在隐藏位置或状态后，滑动项名称自动居中。
@@ -51,8 +51,9 @@ https://github.com/HKG41/yuzuki-Memory-kai
   - 位于 **设置 → 插件配置 → 自动剧情规划** 正下方。
   - 自动优先定位当前已关联世界书及名称匹配 `yuzuki_记忆表格变量` / `yuzuki` / `记忆表格变量` / `yuki` 的世界书，读取并切换其中「多线剧情」条目的激活/停用状态并保存回酒馆世界书。
 
-### 五、主要修改文件
-- `ui/memory-window.js`
-- `styles/memory.css`
-- `config/worldbook-manager.js`
-- `tests/mobile-primary-bar-and-avatar-toggle.test.mjs`
+### 五、独立补丁架构（方便原版升级）
+所有改动均已抽离为独立补丁文件，**不修改原版 `ui/memory-window.js`、`styles/memory.css`、`config/worldbook-manager.js`**，仅在 `index.js` 中增加一行加载入口：
+- `patches/kai-ui-patch.js`（独立运行时补丁脚本）
+- `patches/kai-ui-patch.css`（独立样式补丁）
+- `patches/README.md`（原版升级后套用补丁说明）
+- `tests/mobile-primary-bar-and-avatar-toggle.test.mjs`（补丁回归测试）

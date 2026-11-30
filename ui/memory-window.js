@@ -203,13 +203,6 @@
         keepFirstFloorVisible: false,
         includeCharacterGreetingInTasks: false,
         mobileWorldInfoSelect2Compat: false,
-        showAvatars: true,
-        showPrimaryLocation: true,
-        showPrimaryStatus: true,
-        showPrimaryItemStatus: true,
-        showCharacterPickerLocation: true,
-        showStatusPickerMeta: true,
-        showItemPickerStatus: true,
         enableFloatingIcon: false,
         floatingIconStyle: FLOATING_ICON_DEFAULT_STYLE,
         enableFilling: true,
@@ -2646,13 +2639,6 @@
             keepFirstFloorVisible: typeof source.keepFirstFloorVisible === 'boolean' ? source.keepFirstFloorVisible : DEFAULT_PLUGIN_SETTINGS.keepFirstFloorVisible,
             includeCharacterGreetingInTasks: typeof source.includeCharacterGreetingInTasks === 'boolean' ? source.includeCharacterGreetingInTasks : DEFAULT_PLUGIN_SETTINGS.includeCharacterGreetingInTasks,
             mobileWorldInfoSelect2Compat: typeof source.mobileWorldInfoSelect2Compat === 'boolean' ? source.mobileWorldInfoSelect2Compat : DEFAULT_PLUGIN_SETTINGS.mobileWorldInfoSelect2Compat,
-            showAvatars: typeof source.showAvatars === 'boolean' ? source.showAvatars : DEFAULT_PLUGIN_SETTINGS.showAvatars,
-            showPrimaryLocation: typeof source.showPrimaryLocation === 'boolean' ? source.showPrimaryLocation : DEFAULT_PLUGIN_SETTINGS.showPrimaryLocation,
-            showPrimaryStatus: typeof source.showPrimaryStatus === 'boolean' ? source.showPrimaryStatus : DEFAULT_PLUGIN_SETTINGS.showPrimaryStatus,
-            showPrimaryItemStatus: typeof source.showPrimaryItemStatus === 'boolean' ? source.showPrimaryItemStatus : DEFAULT_PLUGIN_SETTINGS.showPrimaryItemStatus,
-            showCharacterPickerLocation: typeof source.showCharacterPickerLocation === 'boolean' ? source.showCharacterPickerLocation : DEFAULT_PLUGIN_SETTINGS.showCharacterPickerLocation,
-            showStatusPickerMeta: typeof source.showStatusPickerMeta === 'boolean' ? source.showStatusPickerMeta : DEFAULT_PLUGIN_SETTINGS.showStatusPickerMeta,
-            showItemPickerStatus: typeof source.showItemPickerStatus === 'boolean' ? source.showItemPickerStatus : DEFAULT_PLUGIN_SETTINGS.showItemPickerStatus,
             enableFloatingIcon: typeof source.enableFloatingIcon === 'boolean' ? source.enableFloatingIcon : DEFAULT_PLUGIN_SETTINGS.enableFloatingIcon,
             floatingIconStyle: normalizeFloatingIconStyle(source.floatingIconStyle),
             enableFilling: typeof source.enableFilling === 'boolean' ? source.enableFilling : DEFAULT_PLUGIN_SETTINGS.enableFilling,
@@ -2705,15 +2691,6 @@
         }
         if (key === 'floatingIconStyle') {
             updateFloatingIconImage();
-        }
-        if (key === 'showAvatars') {
-            applyAvatarVisibility(document.getElementById(ROOT_ID), value === true);
-        }
-        if (key === 'showPrimaryLocation' || key === 'showPrimaryStatus' || key === 'showPrimaryItemStatus') {
-            applyPrimarySubtitleVisibility(document.getElementById(ROOT_ID), nextSettings);
-        }
-        if (key === 'showCharacterPickerLocation' || key === 'showStatusPickerMeta' || key === 'showItemPickerStatus') {
-            applyPickerSubtitleVisibility(document.getElementById(ROOT_ID), nextSettings);
         }
         return nextSettings;
     }
@@ -4256,8 +4233,6 @@
             createIconButton('导出', 'fa-solid fa-file-export', 'yzm-top-more-item yzm-top-export-memory'),
             createIconButton('导入', 'fa-solid fa-file-import', 'yzm-top-more-item yzm-top-import-memory'),
             createThemeButton(shell, 'yzm-top-more-item yzm-theme-button'),
-            createAvatarToggleButton(shell, 'yzm-top-more-item yzm-avatar-toggle-button'),
-            createPrimaryLocationToggleButton(shell, 'yzm-top-more-item yzm-location-toggle-button'),
             createIconButton('清理缓存', 'fa-solid fa-broom', 'yzm-top-more-item yzm-top-clean-cache'),
             createIconButton('重置结构', 'fa-solid fa-rotate-right', 'yzm-top-more-item yzm-top-reset-structure'),
             createIconButton('按楼层范围删除', 'fa-solid fa-trash-can', 'yzm-top-more-item yzm-top-delete-floor-range')
@@ -4457,78 +4432,12 @@
         });
     }
 
-    const PICKER_TABLE_CONFIGS = {
-        character_profile: {
-            unit: '人',
-            primarySettingKey: 'showPrimaryLocation',
-            pickerSettingKey: 'showCharacterPickerLocation',
-            primaryHiddenClass: 'yzm-primary-location-hidden',
-            pickerHiddenClass: 'yzm-character-picker-location-hidden',
-            hideLabel: '隐藏位置',
-            showLabel: '显示位置',
-            visibleIcon: 'fa-location-dot',
-            hiddenIcon: 'fa-map-pin',
-        },
-        character_status: {
-            unit: '人',
-            primarySettingKey: 'showPrimaryStatus',
-            pickerSettingKey: 'showStatusPickerMeta',
-            primaryHiddenClass: 'yzm-primary-status-hidden',
-            pickerHiddenClass: 'yzm-status-picker-meta-hidden',
-            hideLabel: '隐藏状态',
-            showLabel: '显示状态',
-            visibleIcon: 'fa-heart-pulse',
-            hiddenIcon: 'fa-eye-slash',
-        },
-        item_tracking: {
-            unit: '项',
-            primarySettingKey: 'showPrimaryItemStatus',
-            pickerSettingKey: 'showItemPickerStatus',
-            primaryHiddenClass: 'yzm-primary-item-status-hidden',
-            pickerHiddenClass: 'yzm-item-picker-status-hidden',
-            hideLabel: '隐藏状态',
-            showLabel: '显示状态',
-            visibleIcon: 'fa-tag',
-            hiddenIcon: 'fa-eye-slash',
-        },
-    };
-
-    function getPickerTableConfig(tableOrId) {
-        const tableId = typeof tableOrId === 'string' ? tableOrId : tableOrId?.id;
-        return PICKER_TABLE_CONFIGS[tableId] || null;
-    }
-
-    function syncCurrentTableTitleBadge(title, table) {
-        if (!title || !table) return;
-        const pickerConfig = getPickerTableConfig(table);
-        const isPickerEnabled = Boolean(pickerConfig);
-        const nodes = [createTableIcon(table), createCurrentTableTitleText(table.name)];
-        if (isPickerEnabled) {
-            nodes.push(createIconNode('fa-solid fa-chevron-down', 'yzm-current-table-caret'));
-        }
-        title.replaceChildren(...nodes);
-        title.classList.toggle('yzm-current-table-title-clickable', isPickerEnabled);
-        if (isPickerEnabled) {
-            title.setAttribute('role', 'button');
-            title.setAttribute('tabindex', '0');
-            title.title = `点击打开${table.name}列表选择`;
-            title.setAttribute('aria-label', `点击打开${table.name}列表选择`);
-        } else {
-            title.removeAttribute('role');
-            title.removeAttribute('tabindex');
-            title.removeAttribute('title');
-            title.removeAttribute('aria-label');
-        }
-        const root = title.closest(`#${ROOT_ID}`) || document.getElementById(ROOT_ID);
-        if (root) syncPrimarySubtitleToggleButton(root, table);
-    }
-
     function renderActiveTableTitle(root) {
         const table = getActiveTable();
         const title = root.querySelector('.yzm-current-table-title');
         if (!table || !title) return;
 
-        syncCurrentTableTitleBadge(title, table);
+        title.replaceChildren(createTableIcon(table), createCurrentTableTitleText(table.name));
     }
 
     function renderPanelState(root) {
@@ -4722,10 +4631,9 @@
         const mode = getLayoutMode();
         const iconLimits = LAYOUT_ICON_MODE_AT[mode] || {};
         shell.classList.toggle('yzm-sidebar-icon-mode', !!iconLimits.sidebar && widths[mode].sidebar <= iconLimits.sidebar);
-        const isMobile = mode === 'mobile';
-        shell.classList.toggle('yzm-primary-icon-mode', !isMobile && !!iconLimits.primary && widths[mode].primary <= iconLimits.primary);
-        shell.classList.toggle('yzm-primary-compact-mode', !isMobile && widths[mode].primary <= (LAYOUT_PRIMARY_COMPACT_AT[mode] || 0));
-        shell.classList.toggle('yzm-primary-tight-mode', !isMobile && widths[mode].primary <= (LAYOUT_PRIMARY_TIGHT_AT[mode] || 0));
+        shell.classList.toggle('yzm-primary-icon-mode', !!iconLimits.primary && widths[mode].primary <= iconLimits.primary);
+        shell.classList.toggle('yzm-primary-compact-mode', widths[mode].primary <= (LAYOUT_PRIMARY_COMPACT_AT[mode] || 0));
+        shell.classList.toggle('yzm-primary-tight-mode', widths[mode].primary <= (LAYOUT_PRIMARY_TIGHT_AT[mode] || 0));
     }
 
     function getDesktopShellViewport() {
@@ -4958,117 +4866,6 @@
         return themeButton;
     }
 
-    function updateAvatarToggleButton(button, showAvatars) {
-        if (!button) return;
-
-        const visible = showAvatars !== false;
-        button.dataset.yzmAvatarVisible = String(visible);
-        button.title = visible ? '当前显示头像，点击隐藏头像' : '当前已隐藏头像，点击显示头像';
-        button.setAttribute('aria-label', button.title);
-        button.setAttribute('aria-pressed', String(visible));
-        button.innerHTML = `<i class="fa-solid ${visible ? 'fa-user' : 'fa-user-slash'}" aria-hidden="true"></i><span>${visible ? '隐藏头像' : '显示头像'}</span>`;
-    }
-
-    function applyAvatarVisibility(root = document.getElementById(ROOT_ID), showAvatars = getPluginSettings().showAvatars) {
-        const visible = showAvatars !== false;
-        if (!root) return;
-        root.classList.toggle('yzm-avatars-hidden', !visible);
-        const shell = root.querySelector('.yzm-shell');
-        shell?.classList.toggle('yzm-avatars-hidden', !visible);
-        updateAvatarToggleButton(root.querySelector('.yzm-avatar-toggle-button'), visible);
-        const configSwitch = root.querySelector('[data-yzm-plugin-setting="showAvatars"]');
-        if (configSwitch) setConfigSwitchState(configSwitch, visible);
-    }
-
-    function createAvatarToggleButton(shell, className = 'yzm-avatar-toggle-button') {
-        const button = createButton('', className);
-        updateAvatarToggleButton(button, getPluginSettings().showAvatars);
-        button.addEventListener('click', () => {
-            const nextVisible = !getPluginSettings().showAvatars;
-            updatePluginSetting('showAvatars', nextVisible);
-        });
-        return button;
-    }
-
-    function getActivePrimarySubtitleConfig(table = getActiveTable()) {
-        return getPickerTableConfig(table) || PICKER_TABLE_CONFIGS.character_profile;
-    }
-
-    function updatePrimaryLocationToggleButton(button, showValue, table = getActiveTable()) {
-        if (!button) return;
-
-        const config = getActivePrimarySubtitleConfig(table);
-        const visible = showValue !== false;
-        button.dataset.yzmLocationVisible = String(visible);
-        button.dataset.yzmSubtitleSettingKey = config.primarySettingKey;
-        button.title = visible ? `当前显示，点击${config.hideLabel}` : `当前已隐藏，点击${config.showLabel}`;
-        button.setAttribute('aria-label', button.title);
-        button.setAttribute('aria-pressed', String(visible));
-        button.innerHTML = `<i class="fa-solid ${visible ? config.visibleIcon : config.hiddenIcon}" aria-hidden="true"></i><span>${visible ? config.hideLabel : config.showLabel}</span>`;
-    }
-
-    function syncPrimarySubtitleToggleButton(root = document.getElementById(ROOT_ID), table = getActiveTable(), settings = getPluginSettings()) {
-        if (!root) return;
-        const config = getActivePrimarySubtitleConfig(table);
-        updatePrimaryLocationToggleButton(root.querySelector('.yzm-location-toggle-button'), settings[config.primarySettingKey], table);
-    }
-
-    function applyPrimarySubtitleVisibility(root = document.getElementById(ROOT_ID), settings = getPluginSettings()) {
-        if (!root) return;
-        const shell = root.querySelector('.yzm-shell');
-        Object.values(PICKER_TABLE_CONFIGS).forEach((config) => {
-            const visible = settings[config.primarySettingKey] !== false;
-            root.classList.toggle(config.primaryHiddenClass, !visible);
-            shell?.classList.toggle(config.primaryHiddenClass, !visible);
-            const configSwitch = root.querySelector(`[data-yzm-plugin-setting="${config.primarySettingKey}"]`);
-            if (configSwitch) setConfigSwitchState(configSwitch, visible);
-        });
-        syncPrimarySubtitleToggleButton(root, getActiveTable(), settings);
-    }
-
-    function createPrimaryLocationToggleButton(shell, className = 'yzm-location-toggle-button') {
-        const button = createButton('', className);
-        const settings = getPluginSettings();
-        const config = getActivePrimarySubtitleConfig();
-        updatePrimaryLocationToggleButton(button, settings[config.primarySettingKey]);
-        button.addEventListener('click', () => {
-            const activeConfig = getActivePrimarySubtitleConfig();
-            const currentSettings = getPluginSettings();
-            const nextVisible = !currentSettings[activeConfig.primarySettingKey];
-            updatePluginSetting(activeConfig.primarySettingKey, nextVisible);
-        });
-        return button;
-    }
-
-    function updateCharacterPickerLocationToggleButton(button, showValue, table = getActiveTable()) {
-        if (!button) return;
-
-        const config = getActivePrimarySubtitleConfig(table);
-        const visible = showValue !== false;
-        button.dataset.yzmPickerLocationVisible = String(visible);
-        button.dataset.yzmPickerSettingKey = config.pickerSettingKey;
-        button.title = visible ? `当前显示，点击${config.hideLabel}` : `当前已隐藏，点击${config.showLabel}`;
-        button.setAttribute('aria-label', button.title);
-        button.setAttribute('aria-pressed', String(visible));
-        button.innerHTML = `<i class="fa-solid ${visible ? config.visibleIcon : config.hiddenIcon}" aria-hidden="true"></i><span>${visible ? config.hideLabel : config.showLabel}</span>`;
-    }
-
-    function applyPickerSubtitleVisibility(root = document.getElementById(ROOT_ID), settings = getPluginSettings()) {
-        if (!root) return;
-        const shell = root.querySelector('.yzm-shell');
-        Object.values(PICKER_TABLE_CONFIGS).forEach((config) => {
-            const visible = settings[config.pickerSettingKey] !== false;
-            root.classList.toggle(config.pickerHiddenClass, !visible);
-            shell?.classList.toggle(config.pickerHiddenClass, !visible);
-        });
-        const pickerButton = root.querySelector('.yzm-character-picker-location-toggle');
-        if (pickerButton) {
-            const modalTableId = pickerButton.dataset.yzmPickerTableId || getActiveTable()?.id;
-            const modalConfig = getPickerTableConfig(modalTableId) || getActivePrimarySubtitleConfig();
-            updateCharacterPickerLocationToggleButton(pickerButton, settings[modalConfig.pickerSettingKey], modalTableId);
-        }
-    }
-
     function createSidebarGroupLabel(label) {
         const group = document.createElement('div');
         group.className = 'yzm-sidebar-group-label';
@@ -5227,11 +5024,7 @@
         const badge = document.createElement('div');
         badge.className = className;
         badge.dataset.yzmCurrentTableTitle = 'true';
-        if (String(className || '').includes('yzm-current-table-title')) {
-            syncCurrentTableTitleBadge(badge, table);
-        } else {
-            badge.append(createTableIcon(table), createCurrentTableTitleText(table.name));
-        }
+        badge.append(createTableIcon(table), createCurrentTableTitleText(table.name));
         return badge;
     }
 
@@ -5524,7 +5317,6 @@
             if (!shell || !targetPane || targetPane.offsetWidth <= 0) return;
 
             const mode = getLayoutMode();
-            if (mode === 'mobile' && options.area === 'primary') return;
             dragState = {
                 mode,
                 area: options.area,
@@ -12936,49 +12728,21 @@
         directorHeading.appendChild(directorInfo);
         directorRow.appendChild(directorHelp);
 
-        const multiLinePlotSwitch = createConfigSwitch(false, '');
-        multiLinePlotSwitch.dataset.yzmMultiLinePlotSwitch = 'true';
-        const multiLinePlotRow = createPluginConfigRow(
-            '多线剧情',
-            '开启后激活关联世界书（如 yuzuki_记忆表格变量）中的「多线剧情」条目，关闭后停用该条目。',
-            'fa-solid fa-code-branch',
-            multiLinePlotSwitch,
-        );
-
         card.append(
             createPluginConfigHeader(),
             createPluginConfigRow('注入记忆', '将表格内容及总结内容注入正文请求中。', 'fa-solid fa-table-cells-large', createConfigSwitch(settings.injectMemoryTable, 'injectMemoryTable')),
             createPluginConfigRow('注入向量化记忆', '启用向量化功能，并将召回的记忆注入请求中。', 'fa-solid fa-diagram-project', createConfigSwitch(settings.injectVectorMemory, 'injectVectorMemory')),
             directorRow,
-            multiLinePlotRow,
             createPluginConfigRow('智能计算联动', '勾选后，当手动填写隐藏楼层/小总结构层处时，自动帮助填写其他楼层数值合理化', 'fa-solid fa-bolt', createConfigSwitch(settings.smartCalculationLinkage, 'smartCalculationLinkage')),
             createPluginConfigRow('悬浮入口', '开启后显示全局悬浮图标；单击打开记忆，双击打开角色图谱，长按查看当前最新导演卡。图标样式和拖动位置都会记住。', 'fa-solid fa-compass', createConfigSwitch(settings.enableFloatingIcon, 'enableFloatingIcon'), createFloatingIconStylePicker(settings.floatingIconStyle)),
-            createPluginConfigRow('显示头像', '开启后在列表与详情卡片中显示头像；关闭后隐藏头像以节省空间，仍可点击详情标题编辑条目。', 'fa-solid fa-circle-user', createConfigSwitch(settings.showAvatars, 'showAvatars')),
-            createPluginConfigRow('列表显示当前位置', '开启后在角色滑动列表中显示当前位置；关闭后隐藏位置信息，使滑动项更简洁。', 'fa-solid fa-location-dot', createConfigSwitch(settings.showPrimaryLocation, 'showPrimaryLocation')),
             createPluginConfigRow('隐藏楼层', '保留楼层数量', 'fa-solid fa-eye-slash', createPluginConfigInlineControls(createConfigNumberInput(settings.hiddenFloorCount, 'hiddenFloorCount'), createConfigSwitch(settings.hideFloorsEnabled, 'hideFloorsEnabled'))),
             createPluginConfigRow('首楼常驻', '开启后，酒馆第 0 楼始终保持显示；仅影响隐藏楼层，不改变填表、总结和优化任务的取材范围。', 'fa-solid fa-thumbtack', createConfigSwitch(settings.keepFirstFloorVisible, 'keepFirstFloorVisible')),
             createPluginConfigRow('任务包含角色卡开场白', '开启后，填表、总结和优化任务会额外注入角色卡的默认开场白；默认关闭，关闭时仅使用任务楼层范围内的实际聊天内容。', 'fa-solid fa-message', createConfigSwitch(settings.includeCharacterGreetingInTasks, 'includeCharacterGreetingInTasks')),
             createPluginConfigRow('移动端世界书折叠兼容', '开启后在触屏移动设备使用折叠选择器，修复新版 Chrome 将世界书原生多选框平铺显示的问题；默认关闭。', 'fa-solid fa-layer-group', createConfigSwitch(settings.mobileWorldInfoSelect2Compat, 'mobileWorldInfoSelect2Compat')),
             createTaskWorldbookPanel()
         );
-        window.setTimeout(() => {
-            refreshTaskWorldbookList(ensureRoot());
-            void refreshMultiLinePlotSwitch(ensureRoot());
-        }, 0);
+        window.setTimeout(() => refreshTaskWorldbookList(ensureRoot()), 0);
         return card;
-    }
-
-    async function refreshMultiLinePlotSwitch(root = ensureRoot()) {
-        const switchEl = root?.querySelector?.('[data-yzm-multi-line-plot-switch="true"]');
-        if (!switchEl) return;
-        try {
-            const state = await YuzukiMemory.WorldbookManager?.getWorldbookEntryActiveState?.(['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], '多线剧情');
-            if (state?.found) {
-                setConfigSwitchState(switchEl, state.enabled === true);
-            }
-        } catch (error) {
-            console.warn('[yuzuki-Memory] Failed to load associated multi-line plot worldbook entry state.', error);
-        }
     }
 
     function createFloatingIconStylePicker(selectedStyle) {
@@ -14640,27 +14404,10 @@
         const fields = document.createElement('div');
         fields.className = 'yzm-character-fields';
         const mainColumns = getCharacterMainColumns(table);
-        const ageColumn = mainColumns.find((col) => cleanColumnName(col) === '年龄');
-        const genderColumn = mainColumns.find((col) => cleanColumnName(col) === '性别');
-        const pairAgeGender = Boolean(ageColumn && genderColumn);
-        let renderedRowCount = 0;
+        fields.style.setProperty('--yzm-character-field-count', String(Math.max(mainColumns.length, 1)));
         mainColumns.forEach((column) => {
-            if (pairAgeGender && column === genderColumn) return;
-            if (pairAgeGender && column === ageColumn) {
-                const pair = document.createElement('div');
-                pair.className = 'yzm-character-field-pair';
-                pair.append(
-                    createCharacterField(ageColumn, getCharacterFieldIcon(ageColumn), getRecordValue(record, ageColumn)),
-                    createCharacterField(genderColumn, getCharacterFieldIcon(genderColumn), getRecordValue(record, genderColumn))
-                );
-                fields.appendChild(pair);
-                renderedRowCount += 1;
-                return;
-            }
             fields.appendChild(createCharacterField(column, getCharacterFieldIcon(column), getRecordValue(record, column)));
-            renderedRowCount += 1;
         });
-        fields.style.setProperty('--yzm-character-field-count', String(Math.max(renderedRowCount, 1)));
 
         left.append(leftTitle, avatar, name, fields);
 
@@ -15319,7 +15066,7 @@
         status.className = `yzm-item-status ${getItemStatusClass(statusText)}`;
         status.textContent = statusText;
 
-        title.append(status, name);
+        title.append(name, status);
         header.append(avatar, title);
 
         const rows = document.createElement('div');
@@ -16210,165 +15957,6 @@
 
     function getCurrentPluginVersion() {
         return String(YuzukiMemory.version || '').replace(/^v+/i, '').trim() || '0.0.0';
-    }
-
-    function openCharacterGridModal(root) {
-        const table = getActiveTable();
-        const pickerConfig = getPickerTableConfig(table);
-        if (!table || !pickerConfig) return;
-
-        const modalHost = getModalHost(root);
-        removeModal(root, '.yzm-character-grid-modal');
-
-        const records = getPrimaryDisplayRecords(table.id);
-        const activeRecordId = getActiveRecord(table)?.id || '';
-        const settings = getPluginSettings();
-
-        const overlay = document.createElement('div');
-        overlay.className = 'yzm-structure-modal yzm-character-grid-modal';
-        overlay.dataset.yzmPickerTableId = table.id;
-
-        const dialog = document.createElement('section');
-        dialog.className = 'yzm-structure-dialog yzm-character-grid-dialog';
-        dialog.setAttribute('aria-label', `选择${table.name}`);
-
-        const header = document.createElement('div');
-        header.className = 'yzm-structure-header';
-        const titleWrap = document.createElement('div');
-        titleWrap.className = 'yzm-character-picker-title-wrap';
-        const title = document.createElement('strong');
-        title.className = 'yzm-structure-title';
-        title.textContent = table.name;
-        const count = document.createElement('span');
-        count.className = 'yzm-character-picker-count';
-        count.textContent = `共 ${records.length} ${pickerConfig.unit}`;
-        titleWrap.append(title, count);
-        const headerActions = document.createElement('div');
-        headerActions.className = 'yzm-character-picker-header-actions';
-        const locationToggle = document.createElement('button');
-        locationToggle.type = 'button';
-        locationToggle.className = 'yzm-character-picker-location-toggle';
-        locationToggle.dataset.yzmPickerTableId = table.id;
-        updateCharacterPickerLocationToggleButton(locationToggle, settings[pickerConfig.pickerSettingKey], table);
-        locationToggle.addEventListener('click', () => {
-            const currentSettings = getPluginSettings();
-            const nextVisible = !currentSettings[pickerConfig.pickerSettingKey];
-            updatePluginSetting(pickerConfig.pickerSettingKey, nextVisible);
-        });
-        const close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'yzm-structure-close';
-        close.setAttribute('aria-label', `关闭${table.name}选择`);
-        close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-        headerActions.append(locationToggle, close);
-        header.append(titleWrap, headerActions);
-
-        const body = document.createElement('div');
-        body.className = 'yzm-character-grid-body';
-
-        const closeModal = () => {
-            removePluginElement(overlay);
-            document.removeEventListener('keydown', handleKeydown);
-        };
-        const handleKeydown = (event) => {
-            if (event.key === 'Escape') closeModal();
-        };
-        overlay._yzmClose = closeModal;
-
-        if (!records.length) {
-            const empty = document.createElement('div');
-            empty.className = 'yzm-character-grid-empty';
-            empty.textContent = `暂无${table.name}`;
-            body.appendChild(empty);
-        } else {
-            const grid = document.createElement('div');
-            grid.className = 'yzm-character-grid';
-            records.forEach((record) => {
-                const isActive = record.id === activeRecordId;
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'yzm-character-grid-card';
-                if (isActive) card.classList.add('yzm-character-grid-card-active');
-                if (record.hidden) card.classList.add('yzm-character-grid-card-hidden');
-                card.dataset.yzmRecordId = record.id;
-
-                const avatar = document.createElement('div');
-                avatar.className = 'yzm-character-grid-avatar';
-                if (table.id === 'item_tracking') {
-                    avatar.appendChild(createIconNode('fa-solid fa-box-open', ''));
-                } else {
-                    applyCharacterAvatarNode(avatar, table, record);
-                }
-
-                const info = document.createElement('div');
-                info.className = 'yzm-character-grid-info';
-
-                const name = document.createElement('div');
-                name.className = 'yzm-character-grid-name';
-                name.textContent = getRecordTitle(table, record);
-
-                info.appendChild(name);
-
-                if (table.id === 'character_profile') {
-                    const locationValue = String(getRecordValue(record, '当前位置') || '').trim();
-                    if (locationValue) {
-                        const location = document.createElement('div');
-                        location.className = 'yzm-character-grid-location';
-                        const locationText = document.createElement('span');
-                        locationText.textContent = locationValue;
-                        location.append(createIconNode('fa-solid fa-location-dot', ''), locationText);
-                        info.appendChild(location);
-                    }
-                } else if (table.id === 'character_status') {
-                    const overview = CHARACTER_STATUS_OVERVIEW_FIELDS
-                        .map((field) => {
-                            const value = getRecordValue(record, field).trim();
-                            return value ? `${field.replace(/值$/, '')} ${value}` : '';
-                        })
-                        .filter(Boolean)
-                        .join(' · ');
-                    const meta = document.createElement('div');
-                    meta.className = 'yzm-character-grid-status-meta';
-                    meta.textContent = overview || '尚未记录状态';
-                    info.appendChild(meta);
-                } else if (table.id === 'item_tracking') {
-                    const statusText = getRecordValue(record, '状态') || '未标记';
-                    const status = document.createElement('div');
-                    status.className = `yzm-item-status yzm-character-grid-item-status ${getItemStatusClass(statusText)}`;
-                    const statusSpan = document.createElement('span');
-                    statusSpan.textContent = statusText;
-                    status.appendChild(statusSpan);
-                    info.appendChild(status);
-                }
-
-                card.append(avatar, info);
-
-                card.addEventListener('click', () => {
-                    closeRecordActionMenu(root);
-                    setActiveRecordId(table.id, record.id);
-                    refreshPrimaryListSelection(root, table, record.id);
-                    renderTableWorkspace(root);
-                    bindPanelInteractions(root);
-                    closeModal();
-                    const activePrimaryItem = root.querySelector(`.yzm-primary-item[data-yzm-record-id="${CSS.escape ? CSS.escape(record.id) : record.id.replace(/"/g, '\\"')}"]`);
-                    activePrimaryItem?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-                });
-
-                grid.appendChild(card);
-            });
-            body.appendChild(grid);
-        }
-
-        dialog.append(header, body);
-        overlay.appendChild(dialog);
-        modalHost.appendChild(overlay);
-
-        close.onclick = closeModal;
-        overlay.addEventListener('click', (event) => {
-            if (event.target === overlay) closeModal();
-        });
-        dialog.addEventListener('click', (event) => event.stopPropagation());
-        document.addEventListener('keydown', handleKeydown);
     }
 
     function openUpdateNoticeDialog(root, options = {}) {
@@ -18806,21 +18394,6 @@
             });
         }
 
-        const currentTableTitle = root.querySelector('.yzm-current-table-title');
-        if (currentTableTitle && currentTableTitle.dataset.yzmGridPickerBound !== 'true') {
-            currentTableTitle.dataset.yzmGridPickerBound = 'true';
-            const handleOpenGrid = (event) => {
-                if (activeWorkspaceView !== 'table' || !getPickerTableConfig(getActiveTable())) return;
-                event.preventDefault();
-                event.stopPropagation();
-                openCharacterGridModal(root);
-            };
-            currentTableTitle.addEventListener('click', handleOpenGrid);
-            currentTableTitle.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter' || event.key === ' ') handleOpenGrid(event);
-            });
-        }
-
         const addTableButton = root.querySelector('.yzm-add-table-trigger');
         if (addTableButton && addTableButton.dataset.yzmBound !== 'true') {
             addTableButton.dataset.yzmBound = 'true';
@@ -19823,26 +19396,7 @@
                     const isOn = toggleConfigSwitch(configSwitch);
                     const autoSummarySettingKey = configSwitch.dataset.yzmAutoSummarySetting;
                     const pluginSettingKey = configSwitch.dataset.yzmPluginSetting;
-                    if (configSwitch.dataset.yzmMultiLinePlotSwitch === 'true') {
-                        configSwitch.disabled = true;
-                        void (async () => {
-                            try {
-                                const result = await YuzukiMemory.WorldbookManager?.setWorldbookEntryActiveState?.(['yuzuki_记忆表格变量', 'yuzuki', '记忆表格变量', 'yuki'], '多线剧情', isOn);
-                                if (!result?.success) {
-                                    setConfigSwitchState(configSwitch, !isOn);
-                                    showTaskToast(result?.error || '未在关联世界书中找到「多线剧情」条目。', 'error');
-                                } else {
-                                    setConfigSwitchState(configSwitch, result.enabled === true);
-                                    showTaskToast(`已${result.enabled ? '激活' : '关闭'}「${result.bookName}」中的多线剧情条目。`, 'success');
-                                }
-                            } catch (error) {
-                                setConfigSwitchState(configSwitch, !isOn);
-                                showTaskToast(`更新多线剧情条目失败：${error?.message || error}`, 'error');
-                            } finally {
-                                configSwitch.disabled = false;
-                            }
-                        })();
-                    } else if (pluginSettingKey === 'storyDirectorEnabled') {
+                    if (pluginSettingKey === 'storyDirectorEnabled') {
                         if (!updateStoryDirectorEnabled(isOn)) {
                             setConfigSwitchState(configSwitch, !isOn);
                             showTaskToast('当前会话尚未就绪，自动剧情规划开关未保存。', 'error');
@@ -20030,17 +19584,6 @@
             });
         });
 
-        root.querySelectorAll('.yzm-character-name-text, .yzm-character-status-name, .yzm-item-detail-name, .yzm-world-detail-name, .yzm-summary-title, .yzm-generic-table-title').forEach((titleEl) => {
-            if (titleEl.dataset.yzmAvatarHiddenEditBound === 'true') return;
-            titleEl.dataset.yzmAvatarHiddenEditBound = 'true';
-            titleEl.addEventListener('click', (event) => {
-                if (!root.classList.contains('yzm-avatars-hidden')) return;
-                event.preventDefault();
-                event.stopPropagation();
-                openRecordEditor(root);
-            });
-        });
-
         root.querySelectorAll('.yzm-primary-item').forEach((item) => {
             if (item.dataset.yzmBound === 'true') return;
             item.dataset.yzmBound = 'true';
@@ -20112,9 +19655,7 @@
             });
             primaryList.addEventListener('scroll', () => {
                 if (primaryList.dataset.yzmLoadScheduled === 'true') return;
-                const remaining = isMobileLayout()
-                    ? primaryList.scrollWidth - primaryList.scrollLeft - primaryList.clientWidth
-                    : primaryList.scrollHeight - primaryList.scrollTop - primaryList.clientHeight;
+                const remaining = primaryList.scrollHeight - primaryList.scrollTop - primaryList.clientHeight;
                 if (remaining > 160) return;
                 primaryList.dataset.yzmLoadScheduled = 'true';
                 window.requestAnimationFrame(() => {
@@ -20233,9 +19774,6 @@
         bar.append(brand, actions);
         shell.append(bar, body, moveHandle, resizeHandle);
         root.append(shell);
-        applyAvatarVisibility(root, getPluginSettings().showAvatars);
-        applyPrimarySubtitleVisibility(root, getPluginSettings());
-        applyPickerSubtitleVisibility(root, getPluginSettings());
         ensureStoryDirectorProgressIndicator(root);
         document.body.appendChild(root);
         bindHostToastContainerObserver(root);

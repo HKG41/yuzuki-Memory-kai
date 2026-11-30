@@ -1,0 +1,768 @@
+/* ============================================================================
+ * yuzuki-Memory-kai standalone UI patch stylesheet.
+ * Loaded dynamically by patches/kai-ui-patch.js after styles/memory.css so
+ * upstream styles/memory.css stays untouched across upgrades.
+ * ============================================================================ */
+
+/* ============================================================================
+ * Avatar visibility toggle
+ * ============================================================================ */
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-character-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-item-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-world-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-plot-summary-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-memory-summary-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-status-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-item-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-world-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-generic-table-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-avatar,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-avatar {
+    display: none !important;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-character-item {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 52px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-item-card,
+#yzm-memory-root.yzm-avatars-hidden .yzm-primary-world-item {
+    grid-template-columns: minmax(0, 1fr) 14px;
+    min-height: 56px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-main-card {
+    grid-template-rows: 40px auto auto;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-name {
+    padding-top: 10px;
+    padding-bottom: 4px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-item-detail-header,
+#yzm-memory-root.yzm-avatars-hidden .yzm-world-detail-header,
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-name-text,
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-status-name,
+#yzm-memory-root.yzm-avatars-hidden .yzm-item-detail-name,
+#yzm-memory-root.yzm-avatars-hidden .yzm-world-detail-name,
+#yzm-memory-root.yzm-avatars-hidden .yzm-summary-title,
+#yzm-memory-root.yzm-avatars-hidden .yzm-generic-table-title {
+    cursor: pointer;
+}
+
+/* ============================================================================
+ * Desktop primary header: prevent caret and edit pencil overlap
+ * ============================================================================ */
+#yzm-memory-root .yzm-primary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px 4px;
+}
+
+#yzm-memory-root .yzm-primary-header .yzm-current-table-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+}
+
+#yzm-memory-root .yzm-primary-header .yzm-current-table-edit {
+    position: static;
+    top: auto;
+    right: auto;
+    transform: none;
+    flex: 0 0 auto;
+    z-index: 2;
+}
+
+/* ============================================================================
+ * Mobile layout: move middle primary pane above right detail pane with
+ * horizontal scrolling and centered compact collapse handle.
+ * ============================================================================ */
+@media (max-width: 760px) and (pointer: coarse) {
+    #yzm-memory-root .yzm-workspace::before {
+        display: none;
+    }
+
+    #yzm-memory-root .yzm-workspace-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 14px minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+    }
+
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-workspace-content,
+    #yzm-memory-root .yzm-shell.yzm-mobile-detail-open .yzm-workspace-content {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 0 14px minmax(0, 1fr);
+    }
+
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-primary-pane,
+    #yzm-memory-root .yzm-shell.yzm-mobile-detail-open .yzm-primary-pane {
+        height: 0;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    #yzm-memory-root .yzm-primary-toggle {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 0;
+        height: 14px;
+        min-height: 14px;
+        padding: 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--yzm-divider);
+        cursor: pointer;
+    }
+
+    #yzm-memory-root .yzm-primary-toggle::before {
+        left: 50%;
+        right: auto;
+        top: 50%;
+        width: 44px;
+        height: 12px;
+        border: 1px solid var(--yzm-border);
+        border-radius: 999px;
+        transform: translate(-50%, -50%);
+    }
+
+    #yzm-memory-root .yzm-primary-toggle i {
+        left: 50%;
+        right: auto;
+        top: 50%;
+        font-size: 9px;
+        transform: translate(-50%, -50%) rotate(90deg);
+    }
+
+    #yzm-memory-root .yzm-primary-pane {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: flex-start;
+        width: 100%;
+        height: auto;
+        min-width: 0;
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        padding: 5px 6px 2px;
+        gap: 4px 6px;
+        border-right: 0;
+        border-bottom: 0;
+        overscroll-behavior: contain;
+        touch-action: pan-x;
+    }
+
+    #yzm-memory-root .yzm-primary-header {
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        position: static;
+        gap: 4px;
+        min-height: 26px;
+        padding: 0 2px;
+    }
+
+    #yzm-memory-root .yzm-primary-header .yzm-current-table-title {
+        flex: 0 1 auto;
+    }
+
+    #yzm-memory-root .yzm-primary-search {
+        flex: 1 1 110px;
+        min-width: 90px;
+        width: auto;
+        margin: 0;
+    }
+
+    #yzm-memory-root .yzm-config-primary-header,
+    #yzm-memory-root .yzm-api-primary-header,
+    #yzm-memory-root .yzm-trace-primary-header,
+    #yzm-memory-root .yzm-summary-tool-primary-header,
+    #yzm-memory-root .yzm-scheme-primary-header {
+        flex: 0 0 auto;
+        min-height: 24px;
+        padding: 2px 4px;
+        border-bottom: 0;
+    }
+
+    #yzm-memory-root .yzm-primary-list:not([hidden]),
+    #yzm-memory-root .yzm-summary-primary-list:not([hidden]),
+    #yzm-memory-root .yzm-plot-primary-list:not([hidden]),
+    #yzm-memory-root .yzm-config-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-api-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-trace-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-summary-tool-nav-list:not([hidden]),
+    #yzm-memory-root .yzm-scheme-nav-list:not([hidden]) {
+        flex: 1 0 100%;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 2px 0 6px;
+        gap: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        touch-action: pan-x;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    #yzm-memory-root .yzm-primary-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-summary-primary-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-plot-primary-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-config-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-api-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-trace-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-summary-tool-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-scheme-nav-list::-webkit-scrollbar,
+    #yzm-memory-root .yzm-vector-book-table::-webkit-scrollbar {
+        display: none;
+    }
+
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 72px;
+        max-width: 164px;
+        min-height: 36px;
+        margin: 0;
+    }
+
+    #yzm-memory-root .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-item-card,
+    #yzm-memory-root .yzm-primary-pane .yzm-primary-world-item {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: 6px;
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 104px;
+        max-width: 164px;
+        min-height: 44px;
+        padding: 5px 8px;
+        margin: 0;
+    }
+
+    #yzm-memory-root .yzm-primary-character-info,
+    #yzm-memory-root .yzm-primary-world-info {
+        align-items: flex-start;
+    }
+
+    #yzm-memory-root .yzm-primary-item-info {
+        align-items: center;
+    }
+
+    #yzm-memory-root .yzm-primary-character-name,
+    #yzm-memory-root .yzm-primary-character-meta,
+    #yzm-memory-root .yzm-primary-character-location,
+    #yzm-memory-root .yzm-primary-world-name,
+    #yzm-memory-root .yzm-primary-world-desc {
+        text-align: left;
+    }
+
+    #yzm-memory-root .yzm-primary-item-name {
+        text-align: center;
+    }
+
+    #yzm-memory-root .yzm-primary-item-card .yzm-item-status {
+        align-self: center;
+        margin: 0 auto;
+    }
+
+    #yzm-memory-root .yzm-primary-summary-item,
+    #yzm-memory-root .yzm-primary-summary-item-active {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 96px;
+        max-width: 168px;
+        min-height: 40px;
+        padding: 5px 8px;
+    }
+
+    #yzm-memory-root .yzm-plot-primary-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 82px;
+        min-height: 34px;
+        padding: 0 12px;
+    }
+
+    #yzm-memory-root .yzm-summary-primary-section {
+        display: flex;
+        flex-direction: row;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 6px;
+    }
+
+    #yzm-memory-root .yzm-summary-primary-section-title {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 0 4px;
+    }
+
+    #yzm-memory-root .yzm-summary-primary-section-body {
+        display: flex;
+        flex-direction: row;
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    #yzm-memory-root .yzm-primary-hidden-divider {
+        flex: 0 0 1px;
+        width: 1px;
+        height: 28px;
+        min-height: 28px;
+        margin: auto 2px;
+    }
+
+    #yzm-memory-root .yzm-config-nav-item,
+    #yzm-memory-root .yzm-api-nav-item,
+    #yzm-memory-root .yzm-trace-nav-item,
+    #yzm-memory-root .yzm-summary-tool-nav-item,
+    #yzm-memory-root .yzm-scheme-nav-item {
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 32px;
+        padding: 0 10px;
+        white-space: nowrap;
+    }
+
+    #yzm-memory-root .yzm-vector-primary-view:not([hidden]) {
+        flex: 1 0 100%;
+        width: 100%;
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    #yzm-memory-root .yzm-vector-primary-controls {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin: 2px 0 4px;
+        overflow-x: auto;
+        touch-action: pan-x;
+    }
+
+    #yzm-memory-root .yzm-vector-book-table {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 6px;
+        margin: 0 0 4px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        touch-action: pan-x;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    #yzm-memory-root .yzm-vector-book-row {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 112px;
+        max-width: 180px;
+    }
+
+    #yzm-memory-root.yzm-avatars-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-item-card,
+    #yzm-memory-root.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-world-item {
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 80px;
+        min-height: 38px;
+    }
+
+    #yzm-memory-root.yzm-avatars-hidden .yzm-character-main-card {
+        grid-template-rows: 36px auto auto;
+        min-height: 0;
+    }
+
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root.yzm-primary-status-hidden .yzm-primary-pane .yzm-primary-status-item,
+    #yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-pane .yzm-primary-item-card {
+        min-height: 36px;
+        min-width: 84px;
+    }
+
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-info,
+    #yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item .yzm-primary-character-info,
+    #yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card .yzm-primary-item-info {
+        align-items: center;
+        justify-content: center;
+    }
+
+    #yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-name,
+    #yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item .yzm-primary-character-name,
+    #yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card .yzm-primary-item-name {
+        text-align: center;
+    }
+
+    #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-shell:not(.yzm-primary-icon-mode) .yzm-primary-character-item:has(.yzm-primary-character-info),
+    #yzm-memory-root.yzm-primary-location-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-character-item,
+    #yzm-memory-root.yzm-primary-status-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-status-item,
+    #yzm-memory-root.yzm-primary-item-status-hidden.yzm-avatars-hidden .yzm-primary-pane .yzm-primary-item-card {
+        min-height: 32px;
+        min-width: 68px;
+        justify-items: center;
+    }
+
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls),
+    #yzm-memory-root .yzm-shell-body.yzm-sidebar-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls),
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls) {
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+    }
+
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action,
+    #yzm-memory-root .yzm-shell-body.yzm-sidebar-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action,
+    #yzm-memory-root .yzm-workspace.yzm-primary-collapsed .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action {
+        grid-column: 3;
+        grid-row: 1;
+        justify-content: flex-end;
+    }
+
+    #yzm-memory-root .yzm-character-field-pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #yzm-memory-root .yzm-character-field-pair .yzm-character-field {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 6px;
+        padding: 8px 0;
+    }
+}
+
+/* ============================================================================
+ * Character profile paired fields (Age & Gender on same row)
+ * ============================================================================ */
+#yzm-memory-root .yzm-character-field-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: center;
+    min-height: 0;
+    border-bottom: 1px dashed var(--yzm-border-soft);
+    box-sizing: border-box;
+}
+
+#yzm-memory-root .yzm-character-field-pair:last-child {
+    border-bottom: 0;
+}
+
+#yzm-memory-root .yzm-character-field-pair .yzm-character-field {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    border-bottom: 0;
+    padding: 3px 0;
+}
+
+/* ============================================================================
+ * Item tracking detail: status before name on same row
+ * ============================================================================ */
+#yzm-memory-root .yzm-item-detail-title {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#yzm-memory-root .yzm-item-detail-title .yzm-item-status {
+    order: -1;
+}
+
+/* ============================================================================
+ * Primary location/status visibility toggles & List picker modal
+ * ============================================================================ */
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-location,
+#yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item .yzm-primary-character-meta,
+#yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card .yzm-item-status {
+    display: none !important;
+}
+
+#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-location,
+#yzm-memory-root.yzm-status-picker-meta-hidden .yzm-character-grid-status-meta,
+#yzm-memory-root.yzm-item-picker-status-hidden .yzm-character-grid-item-status {
+    display: none !important;
+}
+
+#yzm-memory-root.yzm-primary-location-hidden .yzm-primary-character-item,
+#yzm-memory-root.yzm-primary-status-hidden .yzm-primary-status-item,
+#yzm-memory-root.yzm-primary-item-status-hidden .yzm-primary-item-card {
+    min-height: 50px;
+}
+
+#yzm-memory-root .yzm-current-table-title-clickable {
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 140ms ease, color 140ms ease;
+}
+
+#yzm-memory-root .yzm-current-table-title-clickable:hover,
+#yzm-memory-root .yzm-current-table-title-clickable:focus-visible {
+    background: var(--yzm-hover);
+    outline: 0;
+}
+
+#yzm-memory-root .yzm-current-table-caret {
+    font-size: 10px;
+    opacity: 0.72;
+    margin-left: 2px;
+    flex-shrink: 0;
+}
+
+#yzm-memory-root .yzm-character-picker-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+
+#yzm-memory-root .yzm-character-picker-count {
+    color: var(--yzm-muted);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+#yzm-memory-root .yzm-character-picker-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#yzm-memory-root .yzm-character-picker-location-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    color: var(--yzm-text);
+    background: var(--yzm-surface-strong);
+    border: 1px solid var(--yzm-border);
+    border-radius: 8px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+#yzm-memory-root .yzm-character-picker-location-toggle:hover {
+    background: var(--yzm-hover);
+}
+
+#yzm-memory-root .yzm-character-picker-location-toggle i {
+    color: var(--yzm-icon);
+    font-size: 11px;
+}
+
+#yzm-memory-root .yzm-character-grid-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(420px, calc(100% - 20px));
+    max-height: min(76vh, 560px);
+    overflow: hidden;
+}
+
+#yzm-memory-root .yzm-character-grid-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 2px 2px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+#yzm-memory-root .yzm-character-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#yzm-memory-root .yzm-character-grid-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 12px;
+    color: var(--yzm-text);
+    background: var(--yzm-row-bg);
+    border: 1px solid var(--yzm-border-soft);
+    border-radius: 10px;
+    box-sizing: border-box;
+    cursor: pointer;
+    text-align: left;
+    transition: background 140ms ease, border-color 140ms ease;
+}
+
+#yzm-memory-root .yzm-character-grid-card:hover {
+    background: var(--yzm-hover);
+    border-color: var(--yzm-border);
+}
+
+#yzm-memory-root .yzm-character-grid-card-active {
+    color: var(--yzm-title);
+    background: var(--yzm-surface-strong);
+    border-color: var(--yzm-border);
+    box-shadow: none;
+}
+
+#yzm-memory-root .yzm-character-grid-card-hidden {
+    opacity: 0.56;
+}
+
+#yzm-memory-root .yzm-character-grid-card-hidden .yzm-character-grid-name {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+#yzm-memory-root .yzm-character-grid-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    color: var(--yzm-icon);
+    background: var(--yzm-input-bg);
+    border: 1px dashed var(--yzm-border);
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+#yzm-memory-root .yzm-character-grid-avatar.yzm-phone-wechat-avatar {
+    padding: 0;
+    color: inherit;
+    background: #fff;
+    border: 1px solid rgba(101, 121, 218, 0.24);
+}
+
+#yzm-memory-root .yzm-character-grid-avatar.yzm-phone-wechat-avatar > *,
+#yzm-memory-root .yzm-character-grid-avatar.yzm-phone-wechat-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    overflow: hidden;
+}
+
+#yzm-memory-root .yzm-character-grid-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#yzm-memory-root .yzm-character-grid-name {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--yzm-title);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#yzm-memory-root .yzm-character-grid-location {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    max-width: 100%;
+    color: var(--yzm-muted);
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+#yzm-memory-root .yzm-character-grid-location span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#yzm-memory-root .yzm-character-grid-status-meta {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--yzm-muted);
+    font-size: 11px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#yzm-memory-root .yzm-character-grid-item-status {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
+#yzm-memory-root.yzm-avatars-hidden .yzm-character-grid-card,
+#yzm-memory-root.yzm-character-picker-location-hidden .yzm-character-grid-card,
+#yzm-memory-root.yzm-status-picker-meta-hidden .yzm-character-grid-card,
+#yzm-memory-root.yzm-item-picker-status-hidden .yzm-character-grid-card {
+    min-height: 40px;
+    padding: 7px 12px;
+}
+
+@media (max-width: 420px) {
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls) {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+    }
+
+    #yzm-memory-root .yzm-plugin-config-row:has(.yzm-story-director-config-controls) .yzm-plugin-config-row-action {
+        grid-column: 3;
+        grid-row: 1;
+        justify-content: flex-end;
+    }
+}
+
+#yzm-memory-root .yzm-character-grid-empty {
+    padding: 28px 12px;
+    color: var(--yzm-muted);
+    font-size: 13px;
+    text-align: center;
+}
