@@ -745,13 +745,15 @@ test('embedding form saves and restores independent ordinary and summary recall 
     assert.equal(persisted.summaryRecallLimit, 6);
 });
 
-test('release metadata and update notice describe version 1.2.5', () => {
-    assert.equal(manifest.version, '1.2.5');
-    assert.match(indexSource, /const VERSION = '1\.2\.5';/);
+test('release metadata and update notice describe version 1.2.7', () => {
+    assert.equal(manifest.version, '1.2.7');
+    assert.match(indexSource, /const VERSION = '1\.2\.7';/);
 
     const noticeSource = getFunctionSource('openUpdateNoticeDialog');
     const items = noticeSource.match(/\[\s*([\s\S]*?)\]\s*\.forEach/)?.[1];
-    assert.equal(items?.trim(), "'【优化】优化填表/总结任务的请求结构。',");
+    assert.deepEqual(Array.from(items.matchAll(/'([^']+)'/g), (match) => match[1]), [
+        '【修复】剧情摘要较多时，进入聊天界面会短暂卡顿、无法立即滑动的问题。',
+    ]);
 });
 
 test('story director failure details stay above the open director card', () => {

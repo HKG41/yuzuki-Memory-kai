@@ -149,7 +149,7 @@
             : '';
     }
 
-    function getMessageSignature(message, swipe = getCurrentSwipe(message)) {
+    function getMessageSignature(message, swipe = getCurrentSwipe(message), textHash = hashText(getMessageText(message, swipe))) {
         if (!message || typeof message !== 'object') return '';
         const swipeId = normalizeSwipe(swipe);
         const currentSwipe = getCurrentSwipe(message);
@@ -160,7 +160,7 @@
         return [
             message.is_user === true || message.role === 'user' ? 'u' : 'a',
             swipeId,
-            hashText(getMessageText(message, swipeId)),
+            textHash,
             String(swipeExtra.gen_id
                 ?? swipeExtra.generation_id
                 ?? swipeExtra.swipe_generation_id
@@ -176,14 +176,14 @@
         ].join('|');
     }
 
-    function getLegacyMessageSignature(message, swipe = getCurrentSwipe(message)) {
+    function getLegacyMessageSignature(message, swipe, textHash) {
         if (!message || typeof message !== 'object') return '';
         const swipeId = normalizeSwipe(swipe);
         const extra = message.extra && typeof message.extra === 'object' ? message.extra : {};
         return [
             message.is_user === true || message.role === 'user' ? 'u' : 'a',
             swipeId,
-            hashText(getMessageText(message, swipeId)),
+            textHash,
             String(extra.gen_id ?? extra.generation_id ?? extra.swipe_generation_id ?? ''),
             String(message.send_date ?? message.gen_started ?? extra.send_date ?? ''),
         ].join('|');
@@ -191,11 +191,12 @@
 
     function getMessageSignatureCandidates(message, swipe = getCurrentSwipe(message)) {
         const swipeId = normalizeSwipe(swipe);
-        const candidates = [getMessageSignature(message, swipeId)];
+        const textHash = hashText(getMessageText(message, swipeId));
+        const candidates = [getMessageSignature(message, swipeId, textHash)];
         // The legacy signature read top-level generation metadata, which only
         // describes the currently selected Swipe.
         if (swipeId === getCurrentSwipe(message)) {
-            candidates.push(getLegacyMessageSignature(message, swipeId));
+            candidates.push(getLegacyMessageSignature(message, swipeId, textHash));
         }
         return [...new Set(candidates.filter(Boolean))];
     }
@@ -518,18 +519,17 @@
             weakSignatureEntries.get(weakSignature).push(entry);
         });
         const weakChatSlotCounts = new Map();
-        (Array.isArray(chat) ? chat : []).forEach((message) => {
-            for (let swipe = 0; swipe < getMessageSwipeCount(message); swipe += 1) {
-                const weakSignature = getWeakSignature(getMessageSignature(message, swipe));
-                weakChatSlotCounts.set(weakSignature, (weakChatSlotCounts.get(weakSignature) || 0) + 1);
-            }
-        });
+        const signaturesByFloor = [];
         const matchingMarkerSlotKeysByEntryId = new Map();
         (Array.isArray(chat) ? chat : []).forEach((message, floor) => {
             const currentSwipe = getCurrentSwipe(message);
+            const floorSignatures = signaturesByFloor[floor] = [];
             for (let swipe = 0; swipe < getMessageSwipeCount(message); swipe += 1) {
                 const slotKey = `${floor}:${swipe}`;
-                const signatureSet = new Set(getMessageSignatureCandidates(message, swipe));
+                const signatures = getMessageSignatureCandidates(message, swipe);
+                floorSignatures[swipe] = signatures;
+                const weakSignature = getWeakSignature(signatures[0]);
+                weakChatSlotCounts.set(weakSignature, (weakChatSlotCounts.get(weakSignature) || 0) + 1);
                 const markerCandidates = swipe === currentSwipe
                     ? [getTopMarker(message), getStoredSwipeMarker(message, swipe)]
                     : [getStoredSwipeMarker(message, swipe)];
@@ -539,7 +539,7 @@
                     const entryId = String(marker.entryId || '').trim();
                     if (!entryId || seenEntryIds.has(entryId)) return;
                     seenEntryIds.add(entryId);
-                    if (!signatureSet.has(String(ledger.entries[entryId]?.signature || ''))) return;
+                    if (!signatures.includes(String(ledger.entries[entryId]?.signature || ''))) return;
                     if (!matchingMarkerSlotKeysByEntryId.has(entryId)) {
                         matchingMarkerSlotKeysByEntryId.set(entryId, new Set());
                     }
@@ -555,7 +555,7 @@
                 const markerCandidates = swipe === currentSwipe
                     ? [getTopMarker(message), getStoredSwipeMarker(message, swipe)]
                     : [getStoredSwipeMarker(message, swipe)];
-                const signatureCandidates = getMessageSignatureCandidates(message, swipe);
+                const signatureCandidates = signaturesByFloor[floor][swipe];
                 const signatureSet = new Set(signatureCandidates);
                 const validMarkers = markerCandidates.filter((candidate) => (
                     isValidMarker(ledger, candidate, swipe, claimedEntryIds)
@@ -597,7 +597,7 @@
                 }
 
                 if (!marker && !markerCandidates.some(Boolean)) {
-                    const weakSignature = getWeakSignature(getMessageSignature(message, swipe));
+                    const weakSignature = getWeakSignature(signatureCandidates[0]);
                     const weakCandidates = weakSignatureEntries.get(weakSignature) || [];
                     const candidate = weakCandidates.length === 1 ? weakCandidates[0] : null;
                     if (candidate
@@ -1564,9 +1564,7 @@
         return allowance;
     }
 
-    function collectActivePlotAllowance(state, ledger, references, table) {
-        const emptyBaseline = createEmptyManagedRecords(state);
-        const canonicalRecords = replayEntries(state, ledger, references, emptyBaseline);
+    function collectActivePlotAllowance(state, ledger, references, table, canonicalRecords) {
         const canonicalItems = getPlotItems(canonicalRecords, table);
         const canonicalAllowance = createPlotAllowance();
         const hasCompleteCanonicalProvenance = canonicalItems.every((item) => {
@@ -1580,6 +1578,7 @@
         }
 
         const candidatesByWeakKey = new Map();
+        const emptyBaseline = createEmptyManagedRecords(state);
         normalizeActiveEntries(references).forEach((reference) => {
             const entry = ledger.entries[reference.id];
             if (!entry) return;
@@ -1895,9 +1894,24 @@
         const activeEntriesChanged = !activeEntriesEqual(previousEntries, nextEntries);
         const plotTable = (Array.isArray(state.tables) ? state.tables : [])
             .find((table) => table?.id === PLOT_TABLE_ID);
+        const emptyPlotBaseline = !ledger.baselineRecords[PLOT_TABLE_ID]?.length;
+        const independentItems = plotTable && !activeEntriesChanged && emptyPlotBaseline
+            ? YuzukiMemory.MemoryTagParser?.collectIndependentPlotItems?.(state, nextEntries.map(({ id, floor }) => ({
+                rows: ledger.entries[id].rows, floor, floorScope: ledger.entries[id].floorScope,
+            })))
+            : null;
+        let canonicalAllowance;
+        if (independentItems) {
+            canonicalAllowance = createPlotAllowance();
+            independentItems.forEach((item) => addPlotAllowanceItem(canonicalAllowance, item));
+            attachActivePlotRangeScopes(canonicalAllowance, independentItems);
+        }
+        const canonicalRecords = plotTable && !canonicalAllowance
+            ? replayEntries(state, ledger, nextEntries, createEmptyManagedRecords(state))
+            : null;
         const activePlotAllowance = plotTable
             ? mergePlotAllowancesMax(
-                collectActivePlotAllowance(state, ledger, nextEntries, plotTable),
+                canonicalAllowance || collectActivePlotAllowance(state, ledger, nextEntries, plotTable, canonicalRecords),
                 collectManualReplayPlotAllowance(state, plotTable),
             )
             : createPlotAllowance();
@@ -1920,15 +1934,15 @@
                 validRecords = cloneManagedRecords(rebuiltRecords);
                 applyExternalOverlay(currentRecords, expectedRecords, rebuiltRecords, state.tables);
                 replaceManagedRecords(state, rebuiltRecords);
-            } else {
-                validRecords = replayEntries(state, ledger, nextEntries);
+            } else if (plotTable && !canonicalAllowance) {
+                validRecords = emptyPlotBaseline ? canonicalRecords : replayEntries(state, ledger, nextEntries);
             }
 
             const deletedPlotItemCount = applyPlotDeletionPolicies(state.records);
             const currentPlotReconcile = plotTable
                 ? pruneOrphanedRealtimePlotItems(
                     state.records,
-                    mergePlotAllowancesMax(
+                    canonicalAllowance ? activePlotAllowance : mergePlotAllowancesMax(
                         collectRealtimePlotAllowance(validRecords, plotTable),
                         activePlotAllowance,
                     ),
@@ -2102,6 +2116,14 @@
     }
 
     function bindChatMutationObserver() {
+        // TT recycles message elements when the visible chat window moves.
+        // Its delete events and the chat-data monitor already cover real removals.
+        if (window.__TAURITAVERN__) {
+            chatObserver?.disconnect?.();
+            chatObserver = null;
+            observedChatElement = null;
+            return;
+        }
         if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return;
         const chatElement = document.getElementById('chat');
         if (!chatElement) {
@@ -2114,6 +2136,7 @@
         chatObserver?.disconnect?.();
         observedChatElement = chatElement;
         chatObserver = new MutationObserver((mutations) => {
+            if (window.__TAURITAVERN__) return;
             const removedMessage = mutations.some((mutation) => (
                 [...(mutation.removedNodes || [])].some(removedMessageNode)
             ));

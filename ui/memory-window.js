@@ -281,6 +281,8 @@
     let loadedSessionId = null;
     let sessionStateReady = false;
     let sessionLoadRevision = 0;
+    let workspaceRefreshPending = false;
+    let chatReloadTimer = null;
     let floatingResizeController = null;
     let floatingResizeTimer = null;
     let floatingVisibilityTimer = null;
@@ -4452,6 +4454,8 @@
 
     function refreshActiveWorkspace(root) {
         if (!root) return;
+        workspaceRefreshPending = !isMemoryShellElementOpen(root.querySelector('.yzm-shell'));
+        if (workspaceRefreshPending) return;
         renderPanelState(root);
         if (activeWorkspaceView === 'config') renderConfigWorkspace(root);
         else if (activeWorkspaceView === 'api') renderApiWorkspace(root);
@@ -10961,7 +10965,7 @@
         tavernTestActions.dataset.yzmLlmTavernOnly = 'true';
 
         modeCard.appendChild(tavernTestActions);
-        panel.append(modeCard, presetCard, taskRouteCard, connectionCard);
+        panel.append(modeCard, taskRouteCard, presetCard, connectionCard);
         syncLlmApiModeVisibility(panel, mode);
         return panel;
     }
@@ -13988,7 +13992,7 @@
             ),
             createSection(
                 '黑名单（删除）',
-                '黑名单会删除所列标签及标签内内容，保留标签外的裸文本。正文没有统一外层标签时，优先使用黑名单。',
+                '黑名单会删除所列标签及标签内内容，保留标签外的裸文本。孤立的起始标签会跳过，只有结束标签时仍会删除它前面的内容。正文没有统一外层标签时，优先使用黑名单。',
                 [
                     ['原回复', '<thinking>内部推理</thinking>剧情正文<Memory>填表内容</Memory>'],
                     ['黑名单', 'thinking, Memory'],
@@ -14450,6 +14454,10 @@
 
     function renderCharacterFieldValue(valueNode, label, text = '') {
         const normalized = String(text || '').trim();
+        if (cleanColumnName(label) === '周围角色' && normalized) {
+            renderSurroundingCharacterTags(valueNode, normalized);
+            return;
+        }
         if (!isCharacterGenderColumn(label) || !['男', '女'].includes(normalized)) {
             valueNode.textContent = text;
             return;
@@ -14459,6 +14467,64 @@
         const genderClassName = normalized === '男' ? 'yzm-character-gender-male' : 'yzm-character-gender-female';
         valueNode.classList.add(genderClassName);
         valueNode.textContent = normalized;
+    }
+
+    function renderSurroundingCharacterTags(valueNode, text) {
+        const table = getTables().find((entry) => entry.id === 'character_profile');
+        const records = table ? getRecords(table.id) : [];
+        const primary = getPrimaryColumn(table);
+        const names = String(text).split(/[,，、;；\r\n]+/).map((name) => name.trim()).filter(Boolean);
+        valueNode.classList.add('yzm-character-nearby-tags');
+        names.forEach((name) => {
+            const record = YuzukiMemory.CharacterNameMatcher?.findMatchingRecord?.(records, primary, name)
+                || records.find((entry) => getRecordValue(entry, primary).trim() === name);
+            const tag = document.createElement(record ? 'button' : 'span');
+            tag.className = 'yzm-character-nearby-tag';
+            tag.textContent = name;
+            if (record) {
+                tag.type = 'button';
+                tag.dataset.yzmNearbyRecordId = record.id;
+                tag.title = `查看${getRecordTitle(table, record)}的角色档案`;
+                tag.setAttribute('aria-label', tag.title);
+            } else {
+                tag.classList.add('yzm-character-nearby-tag-unmatched');
+                tag.title = '暂无对应角色档案';
+            }
+            valueNode.appendChild(tag);
+        });
+    }
+
+    function openSurroundingCharacterProfile(root, recordId) {
+        const table = getActiveTable();
+        if (table?.id !== 'character_profile') return;
+        const record = getRecords(table.id).find((entry) => entry.id === recordId);
+        if (!record) return;
+
+        closeRecordActionMenu(root);
+        setActiveRecordId(table.id, record.id);
+        const findPrimaryItem = () => Array.from(root.querySelectorAll('.yzm-primary-item[data-yzm-record-id]'))
+            .find((item) => item.dataset.yzmRecordId === record.id);
+        let primaryItem = findPrimaryItem();
+        if (!primaryItem || primaryItem.hidden) {
+            const search = root.querySelector('.yzm-primary-search .yzm-search-input');
+            if (search && !primaryRecordMatchesQuery(table, record, search.value)) search.value = '';
+            const query = search?.value || '';
+            const records = getPrimaryDisplayRecords(table.id).filter((entry) => primaryRecordMatchesQuery(table, entry, query));
+            const list = root.querySelector('.yzm-primary-list');
+            if (list) {
+                list.dataset.yzmRenderKey = `${table.id}\u0000${query.trim().toLowerCase()}`;
+                list.dataset.yzmRenderLimit = String(Math.max(
+                    Number(list.dataset.yzmRenderLimit) || PRIMARY_LIST_BATCH_SIZE,
+                    records.indexOf(record) + 1,
+                ));
+            }
+            renderPrimaryList(root);
+            primaryItem = findPrimaryItem();
+        }
+        refreshPrimaryListSelection(root, table, record.id);
+        renderTableWorkspace(root);
+        bindPanelInteractions(root);
+        primaryItem?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
 
     function formatCharacterPanelText(title, text = '') {
@@ -15991,7 +16057,8 @@
         intro.textContent = '本次更新内容：';
         const list = document.createElement('ul');
         [
-            '【优化】优化填表/总结任务的请求结构。',
+            '【修复】向量检索和 Rerank 查询现在会应用黑白标签过滤，避免思维链等后台内容参与检索。',
+            '【修复】自动维护的总结、角色档案、物品追踪和世界设定向量书写入前会应用黑白标签过滤，避免思维链进入向量库。',
         ].forEach((text) => {
             const item = document.createElement('li');
             item.textContent = text;
@@ -19512,6 +19579,16 @@
             });
         }
 
+        root.querySelectorAll('.yzm-character-nearby-tag[data-yzm-nearby-record-id]').forEach((button) => {
+            if (button.dataset.yzmBound === 'true') return;
+            button.dataset.yzmBound = 'true';
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                openSurroundingCharacterProfile(root, button.dataset.yzmNearbyRecordId);
+            });
+        });
+
         root.querySelectorAll('.yzm-character-todo-marker[data-yzm-todo-source-index]').forEach((button) => {
             if (button.dataset.yzmBound === 'true') return;
             button.dataset.yzmBound = 'true';
@@ -19820,7 +19897,6 @@
             memoryState = prepareLoadedState(getStorage()?.loadState?.(createDefaultState(), loadedSessionId));
             applyResolvedPromptSchemeToState({ save: false });
             refreshActiveWorkspace(root);
-            scheduleSessionWorkspaceRefresh(root, loadedSessionId);
             getStorage()?.endSessionSwitch?.();
             sessionStateReady = Boolean(loadedSessionId);
             if (sessionStateReady) {
@@ -19929,16 +20005,6 @@
         updateStoryDirectorActionButtons();
     }
 
-    function scheduleSessionWorkspaceRefresh(root, sessionId) {
-        [650, 1300].forEach((delay) => {
-            window.setTimeout(() => {
-                const currentSessionId = getStorage()?.getCurrentSessionId?.() || loadedSessionId;
-                if (sessionId && currentSessionId && sessionId !== currentSessionId) return;
-                refreshActiveWorkspace(root);
-            }, delay);
-        });
-    }
-
     function bindChatContextRefresh() {
         if (!vectorLibraryRefreshBound) {
             vectorLibraryRefreshBound = true;
@@ -19959,8 +20025,12 @@
             eventSource.on(eventTypes.CHAT_CHANGED, () => {
                 const root = document.getElementById(ROOT_ID);
                 if (!root) return;
-                window.setTimeout(() => reloadStateFromStorage(), 80);
-                window.setTimeout(() => reloadStateFromStorage(), 420);
+                const revision = sessionLoadRevision;
+                window.clearTimeout(chatReloadTimer);
+                chatReloadTimer = window.setTimeout(() => {
+                    // A changed session has its own load. Same-ID reloads still need a refresh.
+                    if (revision === sessionLoadRevision) reloadStateFromStorage();
+                }, 420);
             });
         }
         if (eventTypes.MESSAGE_DELETED) {
@@ -19987,6 +20057,7 @@
         setMemoryShellOpen(root, shell, opening);
         updateFloatingIconVisibility();
         if (isMemoryShellElementOpen(shell)) {
+            if (workspaceRefreshPending) refreshActiveWorkspace(root);
             applySavedDesktopShellGeometry(shell);
             maybeShowUpdateNotice(root);
         }

@@ -2376,7 +2376,10 @@
             }
             const settings = YuzukiMemory.EmbeddingClient.loadSettings();
             const rerankSettings = YuzukiMemory.RerankClient?.loadSettings?.() || { enabled: false };
-            const sourceQuery = String(query || '').trim();
+            const rawQuery = String(query || '').trim();
+            const sourceQuery = typeof YuzukiMemory.TaskRunner?.filterContentByTags === 'function'
+                ? YuzukiMemory.TaskRunner.filterContentByTags(rawQuery).trim()
+                : rawQuery;
             if (!sourceQuery) {
                 console.info('[yuzuki-Memory Vector] 搜索跳过：查询文本为空');
                 return [];

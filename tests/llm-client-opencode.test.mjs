@@ -155,7 +155,7 @@ test('DeepSeek thinking switch survives proxy failure and direct fallback', asyn
     const { client } = createClient(async (url, init) => {
         requests.push({ url, payload: JSON.parse(init.body) });
         if (String(url).startsWith('/api/')) {
-            return createResponse('proxy failed', { ok: false, status: 502, statusText: 'Bad Gateway' });
+            return createResponse('proxy route unavailable', { ok: false, status: 404, statusText: 'Not Found' });
         }
         return createResponse({ choices: [{ message: { content: 'OK' } }] });
     });
@@ -235,6 +235,42 @@ test('streaming requests finish on a terminal event without waiting for HTTP EOF
     assert.equal(cancelled, 1);
 });
 
+test('first director pass keeps reading after finish_reason until DONE or EOF', async (t) => {
+    for (const ending of ['done', 'eof']) {
+        await t.test(ending, async () => {
+            let releaseEnding;
+            const pendingEnding = new Promise((resolve) => { releaseEnding = resolve; });
+            let reads = 0;
+            let cancelled = 0;
+            const response = createStreamingResponse([], { onCancel: () => { cancelled += 1; } });
+            const getReader = response.body.getReader;
+            response.body.getReader = () => ({
+                ...getReader(),
+                async read() {
+                    if (++reads === 1) {
+                        return { done: false, value: new TextEncoder().encode(
+                            'data: {"choices":[{"delta":{"content":"账本"},"finish_reason":"stop"}]}\n\n',
+                        ) };
+                    }
+                    return pendingEnding;
+                },
+            });
+            const { client } = createClient(async () => response);
+            const result = client.generateWithCustom({ ...openCodeConfig, stream: true },
+                [{ role: 'user', content: '核验账本' }], { waitForStreamEnd: true });
+            await new Promise(setImmediate);
+            assert.equal(reads, 2);
+            assert.equal(cancelled, 0);
+            releaseEnding(ending === 'done'
+                ? { done: false, value: new TextEncoder().encode('data: [DONE]\n\n') }
+                : { done: true });
+            const completed = await result;
+            assert.equal(completed.text, '账本');
+            assert.equal(completed.streamTermination, ending === 'done' ? 'done' : 'stop');
+        });
+    }
+});
+
 test('OpenCode Go proxy requests carry a stable opaque session header per chat', async () => {
     const requests = [];
     const { client, setSessionId } = createClient(async (url, init) => {
@@ -282,7 +318,7 @@ test('OpenCode session header is preserved through proxy failure and direct fall
     const requests = [];
     const { client } = createClient(async (url, init) => {
         requests.push({ url, init });
-        if (String(url).startsWith('/api/')) return createResponse('proxy failed', { ok: false, status: 502, statusText: 'Bad Gateway' });
+        if (String(url).startsWith('/api/')) return createResponse('proxy route unavailable', { ok: false, status: 404, statusText: 'Not Found' });
         return createResponse({ choices: [{ message: { content: 'OK' } }] });
     });
 
@@ -308,7 +344,7 @@ test('custom Gemini proxy failure exposes only the final upstream response', asy
     const { client } = createClient(async (_url, init) => {
         requests.push(JSON.parse(init.body));
         if (requests.length < 3) {
-            return createResponse({ error: true }, { ok: false, status: 500, statusText: 'Internal Server Error' });
+            return createResponse({ error: true }, { ok: false, status: 404, statusText: 'Not Found' });
         }
         return createResponse(finalBody, { ok: false, status: 502, statusText: 'Bad Gateway' });
     });
@@ -330,6 +366,28 @@ test('custom Gemini proxy failure exposes only the final upstream response', asy
     assert.match(result.diagnostics, /Gemini 反代兼容/);
     assert.match(result.diagnostics, /追加 \/v1/);
     assert.match(result.diagnostics, /降级 OpenAI 协议/);
+});
+
+test('generation stops on rate limits and server errors without protocol, stream, or direct retries', async () => {
+    for (const status of [429, 500, 502, 503, 504]) {
+        for (const config of [
+            openCodeConfig,
+            deepSeekConfig,
+            { provider: 'compatible', baseUrl: 'https://proxy.example/v1', model: 'test' },
+            { provider: 'proxy_only', baseUrl: 'https://proxy.example', model: 'gemini-2.5-pro' },
+        ]) {
+            let requests = 0;
+            const { client } = createClient(async () => {
+                requests += 1;
+                return createResponse('upstream failed', { ok: false, status, statusText: 'Failed' });
+            });
+            const result = await client.generateWithCustom({ ...config, stream: true }, [{ role: 'user', content: 'summarize' }]);
+            assert.equal(result.success, false);
+            assert.equal(result.status, status);
+            assert.equal(result.upstreamBody, 'upstream failed');
+            assert.equal(requests, 1, `${config.provider}: HTTP ${status} must stop after one request`);
+        }
+    }
 });
 
 test('OpenCode model listing carries the same required headers', async () => {
