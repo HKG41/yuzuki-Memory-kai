@@ -2,6 +2,8 @@
 
 基于 [gaigai315/yuzuki-Memory](https://github.com/gaigai315/yuzuki-Memory) 的 UI 与交互优化修改版（适用于 SillyTavern）。
 
+> 当前同步原版版本：**v1.2.8**（上游提交 [`fc3eb9e`](https://github.com/gaigai315/yuzuki-Memory/commit/fc3eb9e3d8b799e360d0b8613b5f2300cb8035a3)）
+
 ## 安装方式
 
 在 SillyTavern（酒馆）右上角打开 **扩展 → 安装扩展（Install Extension）**，填入本仓库地址并安装：
