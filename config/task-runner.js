@@ -167,7 +167,16 @@
             || options?.dry_run === true
             || options?.dryRun === true
             || options?.isDryRun === true;
-        return !isDryRun && String(type || 'normal').trim().toLowerCase() !== 'quiet';
+        // Memory trace/summary requests use Tavern's own generation endpoint too.
+        // Their lifecycle events must stay in the background lane; otherwise the
+        // request can acquire the foreground lock and leave auto tasks waiting
+        // after the real streamed assistant message has already finished.
+        const isInternalMemoryTask = options?.yzmMemoryInternalApi === true
+            || options?.yzmMemoryTask === true
+            || (options?.yzmMemoryTask && typeof options.yzmMemoryTask === 'object');
+        return !isDryRun
+            && !isInternalMemoryTask
+            && String(type || 'normal').trim().toLowerCase() !== 'quiet';
     }
 
     async function trackAutoTaskRequest(requestPromise, options = {}) {
@@ -3064,7 +3073,8 @@
                 floorText: calculatedRange.floorText || result?.floorText || '',
             };
         }
-        state.records[FIXED_SUMMARY_TABLE_ID] = records.filter((record) => !removeIds.has(String(record?.id || '')));
+        const retained = records.filter((record) => !removeIds.has(String(record?.id || '')));
+        state.records[FIXED_SUMMARY_TABLE_ID] = [...retained];
         const created = payloads.map((payload) => upsertSummaryRecord(state, payload, {
             autoTaskType: 'optimize',
             range,
@@ -3074,6 +3084,14 @@
             state.records[FIXED_SUMMARY_TABLE_ID] = records;
             return { ...result, success: false, count: 0, error: '优化结果没有完整写入全部新总结，原总结未被替换。' };
         }
+        // A branch upsert can reuse an existing record. Only move newly created rows.
+        const added = state.records[FIXED_SUMMARY_TABLE_ID].slice(retained.length);
+        if (Number.isInteger(sourceRecords[0]?.summaryAutoIndex)) {
+            added.forEach((record) => { record.summaryAutoIndex = sourceRecords[0].summaryAutoIndex; });
+        }
+        retained.splice(records.indexOf(sourceRecords[0]), 0, ...added);
+        state.records[FIXED_SUMMARY_TABLE_ID] = retained;
+        YuzukiMemory.Storage?.sortSummaryRecordsInState?.(state);
         return {
             ...result,
             success: true,
