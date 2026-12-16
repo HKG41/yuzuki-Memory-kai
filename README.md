@@ -2,7 +2,7 @@
 
 基于 [gaigai315/yuzuki-Memory](https://github.com/gaigai315/yuzuki-Memory) 的 UI 与交互优化修改版（适用于 SillyTavern）。
 
-> 当前同步原版版本：**v1.2.9**（上游提交 [`3e8fa26`](https://github.com/gaigai315/yuzuki-Memory/commit/3e8fa26)）
+> 当前同步原版版本：**v1.2.9**（上游提交 [`ab5c408`](https://github.com/gaigai315/yuzuki-Memory/commit/ab5c408)）
 
 ## 安装方式
 
